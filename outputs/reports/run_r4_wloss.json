@@ -1,0 +1,19 @@
+{
+  "nama_run": "r4_wloss",
+  "skema": "all",
+  "learning_rate": 0.0001,
+  "batch_size": 32,
+  "weight_decay": 0.05,
+  "weighted_loss": true,
+  "sampler": false,
+  "seed": 42,
+  "epoch_maks": 20,
+  "epoch_dijalankan": 20,
+  "epoch_terbaik": 15,
+  "f1_macro_val_terbaik": 0.7537,
+  "acc_val_terbaik": 0.9659,
+  "parameter_dilatih": 27522430,
+  "persen_parameter_dilatih": 100.0,
+  "waktu_detik": 764.8,
+  "checkpoint": "outputs\\models\\r4_wloss.pt"
+}

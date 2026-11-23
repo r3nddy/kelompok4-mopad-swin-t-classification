@@ -1,0 +1,19 @@
+{
+  "nama_run": "r2_all",
+  "skema": "all",
+  "learning_rate": 0.0001,
+  "batch_size": 32,
+  "weight_decay": 0.05,
+  "weighted_loss": false,
+  "sampler": false,
+  "seed": 42,
+  "epoch_maks": 20,
+  "epoch_dijalankan": 14,
+  "epoch_terbaik": 9,
+  "f1_macro_val_terbaik": 0.753,
+  "acc_val_terbaik": 0.9711,
+  "parameter_dilatih": 27522430,
+  "persen_parameter_dilatih": 100.0,
+  "waktu_detik": 548.7,
+  "checkpoint": "outputs\\models\\r2_all.pt"
+}

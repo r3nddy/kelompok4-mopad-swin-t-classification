@@ -1,0 +1,19 @@
+{
+  "nama_run": "r5_sampler",
+  "skema": "all",
+  "learning_rate": 0.0001,
+  "batch_size": 32,
+  "weight_decay": 0.05,
+  "weighted_loss": false,
+  "sampler": true,
+  "seed": 42,
+  "epoch_maks": 20,
+  "epoch_dijalankan": 11,
+  "epoch_terbaik": 6,
+  "f1_macro_val_terbaik": 0.7793,
+  "acc_val_terbaik": 0.9646,
+  "parameter_dilatih": 27522430,
+  "persen_parameter_dilatih": 100.0,
+  "waktu_detik": 430.0,
+  "checkpoint": "outputs\\models\\r5_sampler.pt"
+}

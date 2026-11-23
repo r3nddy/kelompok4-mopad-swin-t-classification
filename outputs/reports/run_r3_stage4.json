@@ -1,0 +1,19 @@
+{
+  "nama_run": "r3_stage4",
+  "skema": "stage4",
+  "learning_rate": 5e-05,
+  "batch_size": 32,
+  "weight_decay": 0.05,
+  "weighted_loss": false,
+  "sampler": false,
+  "seed": 42,
+  "epoch_maks": 20,
+  "epoch_dijalankan": 11,
+  "epoch_terbaik": 6,
+  "f1_macro_val_terbaik": 0.5278,
+  "acc_val_terbaik": 0.9619,
+  "parameter_dilatih": 15371188,
+  "persen_parameter_dilatih": 55.85,
+  "waktu_detik": 292.3,
+  "checkpoint": "outputs\\models\\r3_stage4.pt"
+}
