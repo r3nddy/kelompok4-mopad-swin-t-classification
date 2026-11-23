@@ -1,0 +1,36 @@
+[project]
+name = "kelompok4-mopad-swin-t-classification"
+version = "0.1.0"
+description = "Klasifikasi kesehatan pohon sawit MOPAD dengan Swin Transformer Tiny (Kelompok 4)"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "torch>=2.7",
+    "torchvision>=0.22",
+    "numpy>=2.0",
+    "pandas>=2.2",
+    "pillow>=11.0",
+    "matplotlib>=3.9",
+    "scikit-learn>=1.5",
+    "tqdm>=4.66",
+    "ipykernel>=6.29",
+]
+
+[dependency-groups]
+dev = [
+    "jupyter>=1.1.1",
+    "nbconvert>=7.17.2",
+    "nbformat>=5.11.1",
+    "pytest>=8.0",
+]
+
+# Torch di PyPI adalah build CPU. Index CUDA dipakai hanya untuk torch dan
+# torchvision agar GPU RTX 4050 terpakai; paket lain tetap dari PyPI.
+[[tool.uv.index]]
+name = "pytorch-cu128"
+url = "https://download.pytorch.org/whl/cu128"
+explicit = true
+
+[tool.uv.sources]
+torch = [{ index = "pytorch-cu128" }]
+torchvision = [{ index = "pytorch-cu128" }]
