@@ -1,0 +1,4 @@
+split,Healthy,Smallish,Yellowish,Dead,total
+train,2925,582,40,6,3553
+val,627,125,8,2,762
+test,627,125,8,2,762
