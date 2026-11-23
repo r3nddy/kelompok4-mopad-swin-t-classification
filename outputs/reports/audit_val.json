@@ -1,0 +1,14 @@
+{
+  "split": "val",
+  "jumlah_gambar_disk": 500,
+  "jumlah_gambar_json": 500,
+  "jumlah_anotasi": 32846,
+  "gambar_tak_terdaftar": [],
+  "gambar_tanpa_anotasi": [],
+  "gambar_hilang": [],
+  "anotasi_yatim": [],
+  "bbox_invalid": [],
+  "anotasi_duplikat": [],
+  "kategori_diluar": [],
+  "gambar_korup": []
+}
