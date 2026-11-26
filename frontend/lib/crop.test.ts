@@ -1,39 +1,62 @@
 import { describe, expect, test } from "bun:test";
-import { kotakAwal, kotakDariSeret } from "./crop";
+import { batasSisi, geserKotak, kotakAwal, ubahUkuranKotak } from "./crop";
 
 describe("kotakAwal", () => {
-  test("persegi di tengah, 60% sisi terpendek", () => {
-    expect(kotakAwal(1024, 1024)).toEqual({ x: 205, y: 205, sisi: 614 });
-    expect(kotakAwal(800, 600)).toEqual({ x: 220, y: 120, sisi: 360 });
+  test("tile 1024 px: satu tajuk, di tengah", () => {
+    const k = kotakAwal(1024, 1024);
+    expect(k.sisi).toBe(133); // ±13% sisi, seukuran bbox pohon + konteks
+    expect(k.x + k.sisi / 2).toBeCloseTo(512, -1);
+    expect(k.y + k.sisi / 2).toBeCloseTo(512, -1);
+  });
+
+  test("citra persegi panjang: kotak tetap persegi dan di tengah", () => {
+    const k = kotakAwal(800, 600);
+    expect(k.sisi).toBe(78);
+    expect(k.x + k.sisi).toBeLessThanOrEqual(800);
+    expect(k.y + k.sisi).toBeLessThanOrEqual(600);
+  });
+
+  test("citra kecil (sudah satu crop) memakai hampir seluruh citra", () => {
+    expect(kotakAwal(224, 224)).toEqual({ x: 11, y: 11, sisi: 202 });
   });
 });
 
-describe("kotakDariSeret", () => {
-  test("selalu persegi mengikuti sisi terpanjang", () => {
-    expect(kotakDariSeret(1024, 1024, 100, 100, 300, 150)).toEqual({ x: 100, y: 100, sisi: 200 });
-    expect(kotakDariSeret(1024, 1024, 300, 300, 100, 50)).toEqual({ x: 50, y: 50, sisi: 250 });
+describe("geserKotak", () => {
+  test("menggeser sesuai selisih tanpa mengubah ukuran", () => {
+    expect(geserKotak(1024, 1024, { x: 200, y: 200, sisi: 300 }, 40, -30)).toEqual({
+      x: 240,
+      y: 170,
+      sisi: 300,
+    });
   });
 
-  test("dijepit di dalam gambar", () => {
-    // Seret jauh ke kanan-bawah: sisi mentok sisi terpendek, kotak masuk gambar.
-    expect(kotakDariSeret(500, 400, 480, 380, 900, 900)).toEqual({ x: 100, y: 0, sisi: 400 });
+  test("dijepit di tepi citra", () => {
+    expect(geserKotak(1024, 1024, { x: 10, y: 700, sisi: 300 }, -500, 500)).toEqual({
+      x: 0,
+      y: 724,
+      sisi: 300,
+    });
+  });
+});
+
+describe("ubahUkuranKotak", () => {
+  test("membesar dari titik tengah, tetap di dalam citra", () => {
+    expect(ubahUkuranKotak(1024, 1024, { x: 462, y: 462, sisi: 100 }, 300)).toEqual({
+      x: 362,
+      y: 362,
+      sisi: 300,
+    });
   });
 
-  test("klik tanpa seret tetap memberi kotak minimal", () => {
-    expect(kotakDariSeret(100, 100, 50, 50, 50, 50).sisi).toBe(8);
+  test("dijepit ke batas slider", () => {
+    const { min, maks } = batasSisi(1024, 1024);
+    expect(batasSisi(1024, 1024)).toEqual({ min: 51, maks: 614 });
+    expect(ubahUkuranKotak(1024, 1024, { x: 500, y: 500, sisi: 100 }, 5000).sisi).toBe(maks);
+    expect(ubahUkuranKotak(1024, 1024, { x: 500, y: 500, sisi: 100 }, 1).sisi).toBe(min);
   });
 
-  test("hasil selalu di dalam batas gambar", () => {
-    for (const [ax, ay, bx, by] of [
-      [0, 0, 1000, 3],
-      [1024, 1024, 0, 1024],
-      [700, 20, 700, 900],
-    ]) {
-      const k = kotakDariSeret(1024, 1024, ax, ay, bx, by);
-      expect(k.x).toBeGreaterThanOrEqual(0);
-      expect(k.y).toBeGreaterThanOrEqual(0);
-      expect(k.x + k.sisi).toBeLessThanOrEqual(1024);
-      expect(k.y + k.sisi).toBeLessThanOrEqual(1024);
-    }
+  test("kotak di tepi tetap utuh setelah dibesarkan", () => {
+    const k = ubahUkuranKotak(1024, 1024, { x: 0, y: 0, sisi: 100 }, 400);
+    expect(k).toEqual({ x: 0, y: 0, sisi: 400 });
   });
 });

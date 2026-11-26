@@ -3,9 +3,24 @@
 /** Kotak potong persegi dalam piksel citra asli. */
 export type Kotak = { x: number; y: number; sisi: number };
 
-/** Kotak awal: persegi di tengah, 60% sisi terpendek. */
+/**
+ * Ukuran kotak relatif sisi terpendek citra. Bounding box pohon di MOPAD
+ * berukuran sekitar 100 px pada tile 1024 px, jadi 13% sudah mencakup satu
+ * tajuk beserta sedikit konteks — sama seperti data latih.
+ */
+export const SISI_RELATIF = 0.13;
+
+/** Batas slider ukuran kotak, relatif sisi terpendek citra. */
+export const SISI_MIN = 0.05;
+export const SISI_MAKS = 0.6;
+
+/**
+ * Kotak awal di tengah citra. Citra kecil (≤ 320 px) kemungkinan sudah berupa
+ * satu crop pohon, jadi kotak memakai hampir seluruh citra.
+ */
 export function kotakAwal(lebar: number, tinggi: number): Kotak {
-  const sisi = Math.max(1, Math.round(Math.min(lebar, tinggi) * 0.6));
+  const pendek = Math.min(lebar, tinggi);
+  const sisi = Math.max(1, Math.round(pendek <= 320 ? pendek * 0.9 : pendek * SISI_RELATIF));
   return {
     x: Math.round((lebar - sisi) / 2),
     y: Math.round((tinggi - sisi) / 2),
@@ -13,26 +28,37 @@ export function kotakAwal(lebar: number, tinggi: number): Kotak {
   };
 }
 
-/**
- * Kotak persegi dari dua titik seret (piksel citra asli).
- * Sisi mengikuti jarak terbesar, jadi hasil potong selalu persegi seperti
- * data latih. Kotak dijepit agar tetap di dalam gambar.
- */
-export function kotakDariSeret(
+/** Menggeser kotak sejauh (dx, dy) piksel, lalu menjepitnya di dalam citra. */
+export function geserKotak(lebar: number, tinggi: number, kotak: Kotak, dx: number, dy: number): Kotak {
+  return {
+    ...kotak,
+    x: Math.round(Math.min(Math.max(kotak.x + dx, 0), lebar - kotak.sisi)),
+    y: Math.round(Math.min(Math.max(kotak.y + dy, 0), tinggi - kotak.sisi)),
+  };
+}
+
+/** Batas slider ukuran kotak dalam piksel citra. */
+export function batasSisi(lebar: number, tinggi: number): { min: number; maks: number } {
+  const pendek = Math.min(lebar, tinggi);
+  return { min: Math.max(1, Math.round(pendek * SISI_MIN)), maks: Math.max(1, Math.round(pendek * SISI_MAKS)) };
+}
+
+/** Mengubah ukuran kotak dari titik tengahnya, lalu menjepitnya di dalam citra. */
+export function ubahUkuranKotak(
   lebar: number,
   tinggi: number,
-  ax: number,
-  ay: number,
-  bx: number,
-  by: number,
+  kotak: Kotak,
+  sisiBaru: number,
 ): Kotak {
-  const maks = Math.min(lebar, tinggi);
-  const dx = bx - ax;
-  const dy = by - ay;
-  const sisi = Math.min(Math.max(Math.abs(dx), Math.abs(dy), 8), maks);
-  const x = Math.min(Math.max(dx >= 0 ? ax : ax - sisi, 0), lebar - sisi);
-  const y = Math.min(Math.max(dy >= 0 ? ay : ay - sisi, 0), tinggi - sisi);
-  return { x: Math.round(x), y: Math.round(y), sisi: Math.round(sisi) };
+  const { min, maks } = batasSisi(lebar, tinggi);
+  const sisi = Math.round(Math.min(Math.max(sisiBaru, min), maks));
+  const cx = kotak.x + kotak.sisi / 2;
+  const cy = kotak.y + kotak.sisi / 2;
+  return {
+    sisi,
+    x: Math.round(Math.min(Math.max(cx - sisi / 2, 0), lebar - sisi)),
+    y: Math.round(Math.min(Math.max(cy - sisi / 2, 0), tinggi - sisi)),
+  };
 }
 
 /** Memotong `file` sesuai `kotak`, hasil JPEG 224x224 siap kirim ke API. */
