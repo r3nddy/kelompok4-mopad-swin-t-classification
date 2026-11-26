@@ -43,6 +43,7 @@ from torch import nn
 
 from src import config
 from src.dataset import buat_dataloader
+from src.inference import prediksi_tta
 from src.model import buat_model
 
 SURFACE = "#fcfcfb"
@@ -61,8 +62,12 @@ def muat_checkpoint(path: Path) -> dict:
 
 
 @torch.inference_mode()
-def prediksi(model: nn.Module, loader, device: torch.device) -> tuple[np.ndarray, np.ndarray]:
-    """Menjalankan model pada loader dan mengembalikan (label_asli, label_prediksi)."""
+def prediksi(model: nn.Module, loader, device: torch.device, tta: bool = False) -> tuple[np.ndarray, np.ndarray]:
+    """Menjalankan model pada loader dan mengembalikan (label_asli, label_prediksi).
+
+    ``tta=True`` memakai rata-rata flip horizontal seperti API; praprosesnya
+    sama, lihat ``src.inference``.
+    """
     model.eval()
     semua_label: list[int] = []
     semua_pred: list[int] = []
@@ -70,8 +75,8 @@ def prediksi(model: nn.Module, loader, device: torch.device) -> tuple[np.ndarray
     for gambar, label in loader:
         gambar = gambar.to(device, non_blocking=True)
         with torch.amp.autocast("cuda", enabled=device.type == "cuda"):
-            logits = model(gambar)
-        semua_pred.extend(logits.argmax(dim=1).cpu().tolist())
+            peluang = prediksi_tta(model, gambar, tta=tta)
+        semua_pred.extend(peluang.argmax(dim=1).cpu().tolist())
         semua_label.extend(label.tolist())
 
     return np.array(semua_label), np.array(semua_pred)
@@ -237,7 +242,8 @@ def simpan_laporan(nama: str, metrik: dict, per_kelas: list[dict], ckpt_info: di
         "",
         f"Checkpoint: `{ckpt_info['path']}`  ",
         f"Skema unfreeze: `{ckpt_info['skema']}` · epoch terbaik: {ckpt_info['epoch']} "
-        f"(val F1 macro {ckpt_info['f1_macro_val']:.4f})",
+        f"(val F1 macro {ckpt_info['f1_macro_val']:.4f})  ",
+        f"TTA: {'flip horizontal (rata-rata 2 pandangan)' if ckpt_info.get('tta') else 'tidak dipakai'}",
         "",
         "## Metrik keseluruhan (FR-23)",
         "",
@@ -282,8 +288,16 @@ def simpan_laporan(nama: str, metrik: dict, per_kelas: list[dict], ckpt_info: di
     return path_json, path_md
 
 
-def evaluasi(path_ckpt: Path, nama: str | None = None, batch_size: int = config.BATCH_SIZE) -> dict:
+def evaluasi(
+    path_ckpt: Path,
+    nama: str | None = None,
+    batch_size: int = config.BATCH_SIZE,
+    tta: bool = False,
+) -> dict:
     """Mengevaluasi satu checkpoint pada test set dan menyimpan semua luaran.
+
+    ``tta=True`` memakai flip horizontal, sama persis dengan API, supaya angka
+    laporan mencerminkan apa yang dilihat pengguna aplikasi.
 
     Mengembalikan:
         Dict berisi metrik keseluruhan dan per kelas.
@@ -297,7 +311,7 @@ def evaluasi(path_ckpt: Path, nama: str | None = None, batch_size: int = config.
     model.to(device)
 
     loader_test = buat_dataloader("test", batch_size=batch_size)
-    y_asli, y_pred = prediksi(model, loader_test, device)
+    y_asli, y_pred = prediksi(model, loader_test, device, tta=tta)
 
     metrik = hitung_metrik(y_asli, y_pred)
     per_kelas = laporan_per_kelas(y_asli, y_pred)
@@ -309,10 +323,11 @@ def evaluasi(path_ckpt: Path, nama: str | None = None, batch_size: int = config.
         "skema": ckpt.get("skema", "?"),
         "epoch": ckpt.get("config", {}).get("epoch", -1),
         "f1_macro_val": ckpt.get("metrik_val", {}).get("f1_macro", float("nan")),
+        "tta": tta,
     }
     path_json, path_md = simpan_laporan(nama, metrik, per_kelas, info_ckpt)
 
-    print(f"\nEvaluasi test set — {nama}")
+    print(f"\nEvaluasi test set — {nama}{' (TTA flip horizontal)' if tta else ''}")
     print(f"  akurasi     {metrik['akurasi']:.4f}")
     print(f"  F1 macro    {metrik['f1_macro']:.4f}")
     print(f"  F1 weighted {metrik['f1_weighted']:.4f}")
@@ -333,8 +348,9 @@ def main() -> None:
     parser.add_argument("--ckpt", required=True, type=Path, help="Path checkpoint .pt hasil src/train.py.")
     parser.add_argument("--nama", default=None, help="Nama luaran (default: nama file checkpoint).")
     parser.add_argument("--batch-size", type=int, default=config.BATCH_SIZE)
+    parser.add_argument("--tta", action="store_true", help="Rata-ratakan flip horizontal (sama dengan API).")
     args = parser.parse_args()
-    evaluasi(args.ckpt, args.nama, args.batch_size)
+    evaluasi(args.ckpt, args.nama, args.batch_size, tta=args.tta)
 
 
 if __name__ == "__main__":
