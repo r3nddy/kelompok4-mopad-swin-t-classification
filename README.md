@@ -6,6 +6,8 @@ pohon sawit dari crop RoI citra UAV dataset **MOPAD** memakai transfer learning
 
 Spesifikasi lengkap ada di [`docs/PRD.md`](docs/PRD.md).
 
+[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/r3nddy/kelompok4-mopad-swin-t-classification/blob/main/notebooks/00_alur_lengkap_colab.ipynb)
+
 ## Dataset
 
 MOPAD (Multi-class Oil PAlm Detection) — https://github.com/rs-dl/MOPAD
