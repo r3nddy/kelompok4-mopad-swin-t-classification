@@ -1,110 +1,211 @@
-# Klasifikasi Kesehatan Pohon Sawit dengan Swin Transformer (Kelompok 4)
+# 🌴 Klasifikasi Kesehatan Pohon Sawit — MOPAD + Swin Transformer
 
-Proyek pengganti UTS mata kuliah Kecerdasan Buatan. Klasifikasi 4 kelas kondisi
-pohon sawit dari crop RoI citra UAV dataset **MOPAD** memakai transfer learning
-**Swin Transformer Tiny (Swin-T)** pra-latih ImageNet.
+<p align="center">
+  <b>Tugas Pengganti UTS · Mata Kuliah Kecerdasan Buatan · Kelompok 4</b><br>
+  Mendeteksi kondisi tiap pohon kelapa sawit dari foto drone (UAV) menggunakan
+  <i>transfer learning</i> <b>Swin Transformer Tiny</b> yang sudah dilatih di ImageNet.
+</p>
 
-Spesifikasi lengkap ada di [`docs/PRD.md`](docs/PRD.md).
+<p align="center">
+  <a href="https://colab.research.google.com/github/r3nddy/kelompok4-mopad-swin-t-classification/blob/main/notebooks/00_alur_lengkap_colab.ipynb">
+    <img src="https://colab.research.google.com/assets/colab-badge.svg" alt="Buka di Google Colab" height="64">
+  </a>
+</p>
 
-[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/r3nddy/kelompok4-mopad-swin-t-classification/blob/main/notebooks/00_alur_lengkap_colab.ipynb)
+<h3 align="center">
+  ▶ <a href="https://colab.research.google.com/github/r3nddy/kelompok4-mopad-swin-t-classification/blob/main/notebooks/00_alur_lengkap_colab.ipynb">Klik tombol <b>Open in Colab</b> di atas</a> untuk menjalankan seluruh pipeline dari nol
+</h3>
 
-## Dataset
+<p align="center">
+  Tanpa install · GPU gratis · dataset diunduh otomatis · ±50–65 menit
+</p>
 
-MOPAD (Multi-class Oil PAlm Detection) — https://github.com/rs-dl/MOPAD
-Format COCO, citra UAV 1024×1024, anotasi bounding box per pohon.
+| Hasil akhir (test set, 762 pohon) | Nilai |
+|---|---:|
+| Akurasi | **0,9685** |
+| F1 macro | **0,8844** |
+| F1 weighted | 0,9692 |
 
-| Kelas | Keterangan |
-|---|---|
-| Healthy | pohon sehat |
-| Smallish | tajuk kecil |
-| Yellowish | daun menguning |
-| Dead | pohon mati |
-| Mismanaged | perawatan buruk — **tidak ada di rilis data**, tidak dipakai |
+---
 
-Lokasi lokal: `dataset/raw/MOPAD/` berisi `train2017/` (1803 gambar),
-`val2017/` (500 gambar), dan `annotations/`. Catatan audit: JSON anotasi hanya
-memuat kategori `Dead`, `Healthy`, `Grass`, `Small`, `Yellow`, sehingga setelah
-`Grass` (vegetasi latar) dibuang hanya 4 kelas sawit yang ada dan
-**Mismanaged** belum tersedia (temuan audit, belum tercatat di PRD; perlu
-keputusan tim/dosen — lihat PRD §11).
+## 👋 Buat anggota kelompok yang baru belajar machine learning
 
-## Model
+README ini ditulis agar bisa diikuti tanpa latar belakang deep learning. Mulai dari sini:
 
-- **Backbone:** `torchvision.models.swin_t(weights=Swin_T_Weights.IMAGENET1K_V1)`.
-  Arsitektur tidak dibangun dari nol.
-- **Head:** diganti menjadi 4 kelas,
-  `model.head = nn.Linear(model.head.in_features, 4)`.
-  Rilis MOPAD yang dipakai tidak memuat kelas Mismanaged (0 anotasi), jadi head
-  memakai 4 kelas; lihat catatan di bagian Dataset.
-- **Input:** crop RoI bbox + 16 px konteks, resize 224×224, normalisasi
-  ImageNet (`mean=[0.485, 0.456, 0.406]`, `std=[0.229, 0.224, 0.225]`).
-  Normalisasi (FR-07) dikerjakan di `src/dataset.py` saat batch dibaca, bukan
-  saat crop: JPEG hanya 8-bit, nilai ternormalisasi akan hilang.
-- **Fine-tuning:** learning rate awal **1e-4**; skema unfreeze (head saja, lalu
-  sebagian/seluruh blok) didokumentasikan. Augmentasi flip, rotasi, dan color
-  jitter hanya pada data latih.
+1. Baca [Kamus singkat](#-kamus-singkat-istilah) (2 menit).
+2. Lihat [Apa yang sebenarnya dilakukan](#-apa-yang-sebenarnya-dilakukan) — cukup satu gambar pohon masuk, satu kelas keluar.
+3. Pilih cara menjalankan:
+   - **Paling mudah (tanpa install apa pun):** klik tombol **Open in Colab** di paling atas halaman → `Runtime > Change runtime type > T4 GPU` → `Runtime > Run all`. Selesai dalam ±50–65 menit.
+   - **Di laptop sendiri:** lihat bagian [Cara menjalankan](#-cara-menjalankan), sub-bagian B.
+4. Kalau bingung dengan istilah di kode, cek [Struktur repo](#-struktur-repo) dan [peta modul](#-peta-modul-src).
 
-## Alur Pipeline
+> 💡 **Aturan emas kelompok ini:** semua logika ada di `src/`, notebook hanya memanggil.
+> Jadi kalau ingin mengubah sesuatu, ubah `src/`, bukan notebook-nya.
 
-1. Unduh MOPAD Site 2 (Google Drive; Site 1 hanya di Baidu).
-2. Audit konsistensi COCO (FR-03): gambar tak terdaftar/tanpa anotasi, entri
-   JSON dengan file hilang, anotasi yatim, bbox tidak valid, `category_id` di
-   luar kelas, duplikat, dan gambar korup. Gambar tanpa anotasi tidak dipakai
-   (file asli tidak dihapus).
-3. Split train/val/test **per pohon unik** (`src/split.py`) → manifest di
-   `outputs/splits/`. Val resmi MOPAD tidak dipakai: 99,4% pohonnya juga ada di
-   train, jadi val dan test dibentuk ulang dari gabungan anotasi train + val.
-4. Crop RoI per bbox → resize 224×224 → normalisasi.
-5. EDA: distribusi kelas per split, rasio imbalance, contoh citra, ukuran bbox.
-6. Fine-tune Swin-T, tuning pada validation set, latih model final.
-7. Evaluasi test: Accuracy, Precision, Recall, F1 (macro & weighted),
-   confusion matrix, analisis per kelas.
+---
 
-## Struktur
+## 🎯 Masalah yang dipecahkan
 
-```text
-├── dataset/
-│   ├── raw/          # MOPAD asli, tidak diubah
-│   └── processed/    # hasil crop RoI (dibuat pipeline)
-├── src/              # logika utama (FR-03 s/d FR-25)
-│   ├── config.py     # path, hyperparameter, seed
-│   ├── audit.py      # audit konsistensi COCO
-│   ├── preprocess.py # crop RoI per pohon + resize 224x224
-│   ├── split.py      # split per pohon unik (anti-leakage)
-│   ├── eda.py        # distribusi, contoh citra, ukuran bbox
-│   ├── dataset.py    # Dataset + transformasi + DataLoader
-│   ├── model.py      # swin_t + head 4 kelas
-│   ├── train.py      # loop pelatihan
-│   ├── inference.py  # transformasi + TTA (dipakai evaluate dan API)
-│   ├── ensemble.py   # rata-rata softmax antar-seed (eksperimen, tidak dipakai)
-│   └── evaluate.py   # metrik, confusion matrix
-├── notebooks/        # tipis: memanggil src/, semua sudah dieksekusi
-│   ├── 00_alur_lengkap_colab.ipynb  # pipeline penuh dari nol (Colab/T4)
-│   ├── 01_audit_split_eda.ipynb  # audit -> split -> crop -> EDA
-│   ├── 02_pelatihan.ipynb        # 5 eksperimen + kurva + justifikasi
-│   └── 03_evaluasi.ipynb         # test set, confusion matrix, diskusi
-├── outputs/
-│   ├── models/       # checkpoint
-│   ├── figures/      # grafik
-│   └── reports/      # tabel metrik, laporan audit
-├── docs/
-│   └── PRD.md
-├── pyproject.toml    # dependensi + index CUDA (kelola pakai uv)
-├── uv.lock           # versi terkunci
-└── README.md
+Menghitung kesehatan pohon sawit secara manual di kebun ribuan hektar tidak praktis.
+Foto drone bisa merekam setiap pohon, tetapi jumlahnya puluhan ribu — perlu otomatis.
+
+Proyek ini mengambil bagian **klasifikasi**: diberikan satu *crop* (potongan gambar)
+berisi satu pohon, model menentukan kondisinya.
+
+```
+Foto drone 1024x1024  ──potong per pohon──▶  Crop 224x224  ──Swin-T──▶  "Yellowish"
+   (puluhan pohon)                                (1 pohon)                    (kelas)
 ```
 
-Modul yang sudah jadi: seluruh `src/` (audit, split, preprocess, eda, dataset,
-model, train, evaluate), plus empat notebook.
+Deteksi pohon (mencari kotak pembatas tiap pohon) **tidak** termasuk ruang lingkup;
+yang dipakai adalah anotasi bounding box yang sudah tersedia di dataset MOPAD.
 
-`notebooks/00_alur_lengkap_colab.ipynb` menjalankan seluruh pipeline dari nol
-(clone/Drive → dataset → audit → split → crop → EDA → 5 run latih → pilih dari
-validation → evaluasi test → inferensi satu citra → simpan artefak ke Drive).
-Semua nilai sudah diisi bawaan (repo publik + folder Drive MOPAD resmi), jadi
-cukup `Runtime > Run all` dengan GPU T4. Jangan `uv sync` di sana (lihat catatan
-di notebook bagian 1).
+---
+
+## 🔍 Apa yang sebenarnya dilakukan
+
+| Tahap | Input | Proses | Output |
+|---|---|---|---|
+| **1. Dataset** | Repo MOPAD | Unduh tile UAV 1024×1024 + anotasi COCO | `dataset/raw/MOPAD/` |
+| **2. Audit** | Anotasi + file gambar | Cari file hilang, bbox rusak, duplikat, label asing | `outputs/reports/audit_*.md` |
+| **3. Split** | Semua pohon unik | Bagi 70/15/15 **per pohon**, bukan per tile (anti-*leakage*) | `outputs/splits/split_*.csv` |
+| **4. Crop** | Tile + bbox | Potong bbox + 16 px konteks → resize 224×224 | `dataset/processed/` (5.077 crop) |
+| **5. EDA** | Manifest split | Hitung distribusi kelas, ukuran bbox, contoh citra | `outputs/figures/eda_*.png` |
+| **6. Latih** | Crop 224×224 | Fine-tune Swin-T, pilih model dari *validation* | `outputs/models/*.pt` |
+| **7. Evaluasi** | Checkpoint | Prediksi test set sekali, hitung metrik | `outputs/reports/eval_final.md` |
+| **8. Pakai** | Foto crop baru | Muat checkpoint → prediksi | API `POST /api/predict` |
+
+---
+
+## 📚 Kamus singkat istilah
+
+| Istilah | Arti sederhana | Kenapa penting di proyek ini |
+|---|---|---|
+| **Transfer learning** | Memakai model yang sudah dilatih di 1,2 juta foto ImageNet, lalu disesuaikan untuk tugas kita. Ibarat siswa yang sudah bisa membaca, tinggal diajari topik baru. | Data sawit kita hanya ±5 ribu, terlalu sedikit untuk melatih dari nol |
+| **Fine-tuning** | Mengubah bobot model hasil transfer learning dengan data kita | Tahap "latih" di proyek ini |
+| **Freeze / unfreeze** | Freeze = bobot dibekukan (tidak dilatih); unfreeze = dibuka agar ikut dilatih | Diuji 3 skema: head saja, stage4, semua layer |
+| **Classification head** | Lapisan output terakhir yang menghasilkan keputusan kelas | Diubah dari 1000 kelas ImageNet → **4 kelas** sawit |
+| **Bounding box (bbox)** | Kotak yang mengapit satu objek | Sumber crop tiap pohon |
+| **RoI / crop** | Potongan gambar di sekitar satu objek | Satu pohon = satu crop 224×224 |
+| **Augmentasi** | Variasi buatan pada data latih (dibalik, diputar, warna diubah) | Membuat model tidak hafal data; **hanya untuk train** |
+| **Class imbalance** | Jumlah sampel antar kelas sangat tidak seimbang | Healthy 2.925 vs Dead 6 di data latih |
+| **Weighted loss / sampler** | Dua cara memberi kelas langka porsi lebih besar saat latihan | Diuji sebagai eksperimen |
+| **Validation set** | Data untuk memilih model dan mengatur parameter | **Dipakai** untuk memilih |
+| **Test set** | Data "ujian" yang tidak boleh dipakai saat memilih model | **Dipakai sekali** di akhir |
+| **Data leakage** | Informasi data uji ikut masuk ke data latih → skor bagus palsu | Dihindari dengan split per pohon |
+| **Early stopping** | Berhenti lebih awal kalau performa validation tidak naik lagi | Patience 5 epoch |
+| **Checkpoint** | File `.pt` berisi bobot model + konfigurasi pada epoch terbaik | `outputs/models/r5_sampler.pt` |
+| **macro-F1** | F1 dihitung per kelas lalu dirata-ratakan dengan bobot sama | Metrik utama, karena akurasi menipu pada data timpang |
+| **Confusion matrix** | Tabel prediksi vs kenyataan | Memperlihatkan kelas mana yang sering tertukar |
+| **TTA** | Tes beberapa versi gambar (mis. dicerminkan) lalu hasilnya dirata-ratakan | Menaikkan F1 macro validation |
+
+---
+
+## 📦 Dataset
+
+**MOPAD** (Multi-class Oil PAlm Detection) — <https://github.com/rs-dl/MOPAD>
+Citra UAV 1024×1024, anotasi bounding box per pohon, format **COCO** (satu file JSON berisi `images`, `annotations`, `categories`).
+
+| Kelas | Keterangan | Jumlah (train / val / test) |
+|---|---|---:|
+| 🟢 Healthy | pohon sehat | 2925 / 627 / 627 |
+| 🟠 Smallish | tajuk kecil | 582 / 125 / 125 |
+| 🟡 Yellowish | daun menguning | 40 / 8 / 8 |
+| 🔴 Dead | pohon mati | 6 / 2 / 2 |
+| ⚫ Mismanaged | perawatan buruk | **0 — tidak ada di rilis data** |
+
+> ⚠️ **Penting: 4 kelas, bukan 5.** Tugas meminta 5 kelas, tetapi rilis MOPAD yang dipakai
+> tidak memuat satu pun anotasi `Mismanaged`. Kategori di JSON hanya
+> `Dead`, `Healthy`, `Grass`, `Small`, `Yellow`. `Grass` adalah vegetasi latar (bukan pohon
+> sawit) sehingga dibuang. Keputusan memakai 4 kelas dijelaskan di
+> [`laporan/LAPORAN.md`](laporan/LAPORAN.md) §2.2 dan masih perlu dikonfirmasi ke dosen.
+
+**Ketimpangan data.** Kelas Healthy dominan; rasio kelas terbanyak : tersedikit = **487,5 : 1**.
+Akibatnya akurasi menyesatkan (menebak "Healthy" untuk semua input sudah memberi ~82%),
+sehingga metrik utama adalah **macro-F1**.
+
+![Distribusi kelas per split](outputs/figures/eda_distribusi_kelas.png)
+
+![Contoh crop tiap kelas](outputs/figures/eda_contoh_citra.png)
+
+---
+
+## 🏗️ Model
+
+- **Backbone:** `torchvision.models.swin_t(weights=Swin_T_Weights.IMAGENET1K_V1)`
+  (Swin Transformer *Tiny*, 27,5 juta parameter). Arsitektur tidak dibangun dari nol.
+  Swin dipilih karena memakai **shifted windows** (biaya komputasi linear) dan
+  **hierarchical feature map** (seperti CNN, fitur mengecil bertahap) — cocok untuk pola tajuk.
+- **Head:** `model.head = nn.Linear(768, 4)` — 4 kelas proyek.
+- **Input:** crop bbox + 16 px konteks → resize 224×224 → normalisasi ImageNet
+  (`mean=[0.485, 0.456, 0.406]`, `std=[0.229, 0.224, 0.225]`).
+  Normalisasi dikerjakan di `src/dataset.py` saat batch dibaca, bukan saat crop (JPEG hanya 8-bit).
+- **Fine-tuning:** AdamW, LR awal **1e-4** (5e-5 untuk `stage4`), cosine schedule,
+  weight decay 0,05, batch 32, maks 20 epoch, early stopping patience 5.
+- **Augmentasi (hanya train):** flip horizontal & vertikal, rotasi 15°,
+  color jitter (brightness/contrast/saturation 0,2). Val/test hanya resize + normalisasi.
+
+---
+
+## 📊 Hasil
+
+### Lima konfigurasi, dipilih dari **validation set**
+
+| Run | Skema | LR | Penanganan imbalance | F1 macro val |
+|---|---|---:|---|---:|
+| `r1_head` | head saja | 1e-4 | — | 0,4591 |
+| `r2_all` | semua layer | 1e-4 | — | 0,7530 |
+| `r3_stage4` | stage 4 + head | 5e-5 | — | 0,5278 |
+| `r4_wloss` | semua layer | 1e-4 | weighted loss | 0,7537 |
+| **`r5_sampler`** | **semua layer** | **1e-4** | **weighted sampler** | **0,7793** ← dipilih |
+
+### Model final pada test set (`r5_sampler` + TTA flip horizontal)
+
+| Kelas | n | Precision | Recall | F1 |
+|---|---:|---:|---:|---:|
+| Healthy | 627 | 0,9840 | 0,9809 | 0,9824 |
+| Smallish | 125 | 0,9274 | 0,9200 | 0,9237 |
+| Yellowish | 8 | 0,5455 | 0,7500 | 0,6316 |
+| Dead | 2 | 1,0000 | 1,0000 | 1,0000 |
+
+![Confusion matrix test set](outputs/figures/eval_cm_final.png)
+
+> 🧠 **Cara membaca:** angka 1,0000 pada Dead terlihat sempurna, tetapi hanya dari **2 sampel**.
+> Satu kesalahan saja akan menjatuhkannya. F1 Yellowish 0,63 lebih realistis menggambarkan
+> sulitnya kelas langka. Healthy ↔ Smallish adalah kesalahan paling sering — masuk akal,
+> karena keduanya dibedakan terutama oleh ukuran tajuk.
+
+Laporan lengkap: [`outputs/reports/eval_final.md`](outputs/reports/eval_final.md) ·
+[`outputs/reports/eksperimen_perbandingan.md`](outputs/reports/eksperimen_perbandingan.md) ·
+[`laporan/LAPORAN.md`](laporan/LAPORAN.md)
+
+---
+
+## 🚀 Cara menjalankan
+
+### A. Google Colab (paling mudah, tanpa install)
+
+1. Klik badge **Open In Colab** di bagian atas halaman ini.
+2. `Runtime > Change runtime type > T4 GPU` → **Save**.
+3. `Runtime > Run all`. Tidak ada nilai yang perlu diisi:
+   repo di-clone otomatis, dataset ±900 MB diunduh otomatis dari folder Drive resmi MOPAD.
+4. Di akhir muncul dialog izin Google Drive (untuk menyimpan hasil). **Boleh ditolak** —
+   hasil tetap ada sebagai zip di `/content`.
+
+⏱ Perkiraan: unduh ±10 menit + audit/crop/EDA ±5 menit + latih 5 run ±39 menit ≈ **50–65 menit**.
+Sesi Colab gratis bisa terputus; jika terjadi, buka ulang dan Run all — run yang sudah selesai dilewati
+(dataset harus diunduh lagi karena `/content` hilang).
+
+### B. Di laptop sendiri
+
+Prasyarat: [uv](https://docs.astral.sh/uv/) dan Git. GPU NVIDIA tidak wajib, tetapi 10× lebih lambat di CPU.
 
 ```bash
+git clone https://github.com/r3nddy/kelompok4-mopad-swin-t-classification.git
+cd kelompok4-mopad-swin-t-classification
+uv sync                       # pasang .venv (torch CUDA 12.8) sesuai uv.lock
+uv run python -c "import torch; print(torch.cuda.is_available())"   # cek GPU
+
 uv run python -m src.audit        # laporan audit -> outputs/reports/audit_*.md
 uv run python -m src.split        # manifest split per pohon -> outputs/splits/
 uv run python -m src.split --cek  # verifikasi: tidak ada pohon lintas split
@@ -112,40 +213,186 @@ uv run python -m src.preprocess   # crop RoI 224x224 -> dataset/processed/
 uv run python -m src.preprocess --cek
 uv run python -m src.eda          # grafik -> outputs/figures/, tabel -> outputs/reports/
 
-# Pelatihan: satu run per konfigurasi, pilih lewat val macro-F1
+# latih lima konfigurasi (lihat outputs/reports/eksperimen_perbandingan.md)
 uv run python -m src.train --skema head   --nama r1_head
-uv run python -m src.train --skema all    --lr 1e-4 --nama r2_all
+uv run python -m src.train --skema all    --nama r2_all
 uv run python -m src.train --skema stage4 --lr 5e-5 --nama r3_stage4
 uv run python -m src.train --skema all    --weighted-loss --nama r4_wloss
 uv run python -m src.train --skema all    --sampler       --nama r5_sampler
 
-# Evaluasi test set (sekali, setelah konfigurasi final dipilih).
-# --tta = flip horizontal, sama dengan API; dipilih dari validation set.
+# evaluasi test set (sekali, dengan TTA flip horizontal)
 uv run python -m src.evaluate --ckpt outputs/models/r5_sampler.pt --nama final --tta
 
-# Eksperimen lanjutan (lihat outputs/reports/eksperimen_*.md).
-# Checkpoint pembanding (r1..r4, r6, r7) sudah dihapus dari repo; latih ulang
-# dengan perintah di atas sebelum menjalankan ensemble.
+# eksperimen lanjutan (lihat outputs/reports/eksperimen_*.md)
 uv run python -m src.train --skema all --sampler --seed 43 --nama r6_seed43
 uv run python -m src.ensemble --ckpt outputs/models/r5_sampler.pt outputs/models/r6_seed43.pt --rinci
 ```
 
-## Environment (uv)
+Dataset harus ada di `dataset/raw/MOPAD/` (`train2017/`, `val2017/`, `annotations/`).
+Unduhan otomatisnya dilakukan notebook Colab; di laptop, ambil folder yang sama dari
+[Drive MOPAD Site 2](https://drive.google.com/drive/folders/17I8HVrGo812vpMdD2EKrkdw_61NVrUfb).
 
-Dependensi dikelola `pyproject.toml` + `uv.lock`; `requirements.txt` sudah dihapus.
+> ℹ️ Checkpoint pembanding (`r1`–`r4`, `r6`, `r7`) tidak disimpan di repo (masing-masing ±106 MB).
+> `*.pt` di-ignore Git; hanya model final yang dipakai API dan Colab.
 
-```bash
-uv sync                      # buat/segarkan .venv sesuai uv.lock (torch CUDA 12.8)
-uv run python -m src.eda     # jalankan skrip di dalam .venv
-uv add <paket>               # tambah dependensi (lock ikut diperbarui)
+---
+
+## 🌐 Aplikasi (backend + frontend)
+
+| Bagian | Teknologi | Perintah |
+|---|---|---|
+| Backend (API) | FastAPI + PyTorch | `uv run uvicorn backend.main:app --reload --port 8000` |
+| Frontend (UI) | Next.js 16 + Tailwind, Bun | `cd frontend && bun install && bun dev` |
+
+Dokumentasi interaktif API: <http://127.0.0.1:8000/docs>
+
+| Method | Path | Fungsi |
+|---|---|---|
+| GET | `/api/health` | Status server, checkpoint aktif, perangkat, daftar kelas |
+| GET | `/api/models` | Daftar checkpoint `.pt` di `outputs/models/` |
+| POST | `/api/models/aktif` | Ganti checkpoint, body `{"nama": "r5_sampler.pt"}` |
+| POST | `/api/predict` | Unggah satu crop pohon, dapat kelas + probabilitas |
+
+> ⚠️ API menerima **crop satu pohon**. Tile penuh 1024×1024 berisi puluhan pohon akan
+> hampir selalu diprediksi Healthy. Frontend menyediakan alat potong (`crop-box.tsx`).
+
+---
+
+## 📁 Struktur repo
+
+```
+├── src/                 # semua logika (dipanggil notebook & CLI)
+│   ├── audit.py         # audit konsistensi COCO
+│   ├── split.py         # split per pohon unik (anti-leakage)
+│   ├── preprocess.py    # crop RoI + resize 224
+│   ├── eda.py           # grafik & tabel EDA
+│   ├── dataset.py       # Dataset, transformasi, augmentasi, DataLoader, sampler
+│   ├── model.py         # Swin-T pretrained + head 4 kelas + skema freeze
+│   ├── train.py         # loop latih, early stop, checkpoint
+│   ├── evaluate.py      # metrik, confusion matrix, laporan per kelas
+│   ├── inference.py     # prediksi TTA (dipakai evaluasi & API)
+│   └── ensemble.py      # rata-rata softmax antar-seed (eksperimen, tidak dipakai)
+├── notebooks/           # tipis: memanggil src/, semua sudah dieksekusi
+│   ├── 00_alur_lengkap_colab.ipynb  # pipeline penuh dari nol (Colab/T4)
+│   ├── 01_audit_split_eda.ipynb     # audit -> split -> crop -> EDA
+│   ├── 02_pelatihan.ipynb           # 5 eksperimen + kurva + justifikasi
+│   └── 03_evaluasi.ipynb            # test set, confusion matrix, diskusi
+├── backend/             # API FastAPI (POST /api/predict)
+├── frontend/            # UI Next.js (unggah + potong crop + hasil)
+├── docs/PRD.md          # spesifikasi kebutuhan
+├── laporan/LAPORAN.md   # laporan proyek
+├── outputs/
+│   ├── models/          # checkpoint (.pt, tidak di-commit)
+│   ├── reports/         # metrik, JSON, CSV riwayat per run
+│   ├── figures/         # grafik EDA, kurva latih, confusion matrix
+│   └── splits/          # manifest split_train/val/test.csv
+└── dataset/             # dataset/raw (Citra MOPAD) & dataset/processed (crop), tidak di-commit
 ```
 
-Index CUDA sudah dikunci di `pyproject.toml` (`[tool.uv.index]` + `[tool.uv.sources]`),
-jadi `uv sync` langsung memasang build GPU. Cek dengan
-`uv run python -c "import torch; print(torch.cuda.is_available())"`.
+### Peta modul `src/`
 
-## Luaran
+| Ingin tahu… | Buka |
+|---|---|
+| Kenapa split per pohon, bukan per gambar | `src/split.py` (docstring) |
+| Bagaimana crop + padding dihitung | `src/preprocess.py` |
+| Operasi augmentasi yang dipakai | `src/dataset.py` (`transform_train`, `transform_eval`) |
+| Skema freeze/unfreeze | `src/model.py` (`_atur_pembekuan`) |
+| Urutan langkah latih & kapan checkpoint disimpan | `src/train.py` (`latih_satu_epoch`, `latih`) |
+| Arti macro/weighted F1 | `src/evaluate.py` (`hitung_metrik`) |
+| TTA & mapping indeks → kelas | `src/inference.py` (`prediksi_tta`) |
 
-- Laporan (maks. 20 halaman isi, Cambria 12, spasi 1,5, A4).
-- Kode program (Jupyter Notebook atau script Python).
-- Slide presentasi.
+---
+
+## 🧠 Hal penting yang sering ditanyakan
+
+<details>
+<summary><b>Kenapa split per pohon, bukan per gambar?</b></summary>
+
+Tile MOPAD dipotong dari ortomosaik yang sama dan saling bergeser hanya 1–4 piksel.
+Kalau dibagi per tile secara acak, tile "train" dan "test" bisa berisi hampir gambar yang sama →
+model hafal, skor palsu tinggi. Buktinya: 99,4% pohon di val resmi MOPAD juga muncul di train.
+Lihat `src/split.py`.
+</details>
+
+<details>
+<summary><b>Kenapa pakai F1 macro, bukan akurasi?</b></summary>
+
+Data timpang 487,5 : 1. Menebak "Healthy" untuk semua input sudah memberi akurasi ~82%.
+F1 macro memberi bobot sama untuk tiap kelas, sehingga kelas langka (Yellowish, Dead) ikut dinilai.
+</details>
+
+<details>
+<summary><b>Kenapa checkpoint dipilih dari validation, bukan test?</b></summary>
+
+Test set adalah "uji akhir" yang tidak boleh dilihat saat memilih model. Kalau dipakai memilih,
+angka test tidak lagi menggambarkan kemampuan model pada data baru. Lihat `src/train.py` (`latih`).
+</details>
+
+<details>
+<summary><b>Apakah bobot ImageNet benar-benar terpakai?</b></summary>
+
+Ya. Verifikasi: 183 dari 185 layer identik byte-per-byte dengan
+`Swin_T_Weights.IMAGENET1K_V1`; hanya `head.weight` dan `head.bias` berbeda (karena head baru
+berukuran 4×768). Lihat `src/model.py` dan `notebooks/02_pelatihan.ipynb`.
+</details>
+
+<details>
+<summary><b>Apa bedanya weighted loss dan weighted sampler?</b></summary>
+
+- **Weighted loss** mengubah besarnya hukuman: salah menebak kelas langka dihukum lebih berat.
+- **Weighted sampler** mengubah data yang diambil tiap batch: kelas langka muncul sesering kelas mayoritas.
+
+Keduanya diuji (`r4_wloss` vs `r5_sampler`); hasilnya sampler dipilih karena F1 val lebih tinggi
+tanpa kehilangan akurasi.
+</details>
+
+<details>
+<summary><b>Kenapa angka saya berbeda sedikit dari laporan?</b></summary>
+
+GPU berbeda (Colab T4 vs RTX 4050) dan sebagian operasi GPU tidak deterministik penuh
+(`cudnn.deterministic` tidak diset). Selisih orde 0,005–0,01 itu normal. Yang harus tetap sama:
+pola confusion matrix (Healthy ↔ Smallish terbanyak) dan urutan peringkat run.
+</details>
+
+---
+
+## 🔁 Reproducibility
+
+- **Seed:** 42 untuk split, pelatihan, dan split data (Python, NumPy, PyTorch).
+- **Versi:** dikunci `pyproject.toml` + `uv.lock` (torch 2.11.0+cu128 saat pengujian).
+- **Split:** manifest disimpan di `outputs/splits/` sehingga bisa diperiksa (`python -m src.split --cek`).
+- **Riwayat latih:** `outputs/reports/hist_*.csv` dan `run_*.json` per run.
+
+---
+
+## ⚠️ Keterbatasan yang perlu diketahui
+
+1. **4 kelas, bukan 5** — Mismanaged tidak ada di rilis data (lihat bagian Dataset).
+2. **Kelas langka tidak akurat diukur** — Yellowish hanya 8 dan Dead 2 sampel di test set.
+3. **Hanya tiga ortomosaik** — generalisasi ke kebun/kamera lain belum diuji.
+4. **Tumpang tindih piksel antar split** — split per pohon mencegah satu pohon masuk dua split,
+   tetapi crop pohon berbeda berbagi sebagian piksel (median 20,9% luas crop). Ini sifat dataset.
+5. **Hanya crop satu pohon** — model tidak dirancang menerima tile penuh.
+
+---
+
+## 📄 Menulis kode di proyek ini
+
+- Semua kode Python ditulis dengan docstring dan komentar berbahasa Indonesia.
+- Path relatif selalu dihitung dari `src/config.py` (`ROOT`), jangan menulis path absolut laptop.
+- Modul baru diawali docstring: apa yang dilakukan, cara menjalankan (`python -m src.nama_modul`).
+- Notebook harus tipis: panggil fungsi dari `src/`, tampilkan hasil, jangan menyalin logika.
+
+---
+
+## 📚 Luaran & dokumen lain
+
+| Dokumen | Isi |
+|---|---|
+| [`laporan/LAPORAN.md`](laporan/LAPORAN.md) | Laporan proyek lengkap |
+| [`docs/PRD.md`](docs/PRD.md) | Spesifikasi kebutuhan (FR/NFR) |
+| [`outputs/reports/`](outputs/reports) | Semua metrik, riwayat latih, tabel eksperimen |
+| [`backend/README.md`](backend/README.md) | Detail API |
+
+Luaran tugas: laporan (maks. 20 halaman isi, Cambria 12, spasi 1,5, A4), kode program
+(notebook/script), dan slide presentasi.
