@@ -1,0 +1,19 @@
+{
+  "nama_run": "r7_seed44",
+  "skema": "all",
+  "learning_rate": 0.0001,
+  "batch_size": 32,
+  "weight_decay": 0.05,
+  "weighted_loss": false,
+  "sampler": true,
+  "seed": 44,
+  "epoch_maks": 20,
+  "epoch_dijalankan": 11,
+  "epoch_terbaik": 6,
+  "f1_macro_val_terbaik": 0.7853,
+  "acc_val_terbaik": 0.9672,
+  "parameter_dilatih": 27522430,
+  "persen_parameter_dilatih": 100.0,
+  "waktu_detik": 623.7,
+  "checkpoint": "outputs\\models\\r7_seed44.pt"
+}

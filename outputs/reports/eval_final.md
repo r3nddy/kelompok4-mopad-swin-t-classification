@@ -1,28 +1,29 @@
 # Evaluasi Test Set — final
 
 Checkpoint: `outputs\models\r5_sampler.pt`  
-Skema unfreeze: `all` · epoch terbaik: 6 (val F1 macro 0.7793)
+Skema unfreeze: `all` · epoch terbaik: 6 (val F1 macro 0.7793)  
+TTA: flip horizontal (rata-rata 2 pandangan)
 
 ## Metrik keseluruhan (FR-23)
 
 | Metrik | Nilai |
 |---|---:|
-| Akurasi | 0.9659 |
-| Precision macro | 0.8523 |
-| Recall macro | 0.9103 |
-| **F1 macro** | **0.8750** |
-| Precision weighted | 0.9683 |
-| Recall weighted | 0.9659 |
-| F1 weighted | 0.9668 |
+| Akurasi | 0.9685 |
+| Precision macro | 0.8642 |
+| Recall macro | 0.9127 |
+| **F1 macro** | **0.8844** |
+| Precision weighted | 0.9702 |
+| Recall weighted | 0.9685 |
+| F1 weighted | 0.9692 |
 | Jumlah sampel test | 762 |
 
 ## Per kelas (FR-24)
 
 | Kelas | n test | Precision | Recall | F1 |
 |---|---:|---:|---:|---:|
-| Healthy | 627 | 0.9824 | 0.9793 | 0.9808 |
-| Smallish | 125 | 0.9268 | 0.9120 | 0.9194 |
-| Yellowish | 8 | 0.5000 | 0.7500 | 0.6000 |
+| Healthy | 627 | 0.9840 | 0.9809 | 0.9824 |
+| Smallish | 125 | 0.9274 | 0.9200 | 0.9237 |
+| Yellowish | 8 | 0.5455 | 0.7500 | 0.6316 |
 | Dead | 2 | 1.0000 | 1.0000 | 1.0000 |
 
 ![Confusion matrix](../figures/eval_cm_final.png)

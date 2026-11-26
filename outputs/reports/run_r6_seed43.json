@@ -1,0 +1,19 @@
+{
+  "nama_run": "r6_seed43",
+  "skema": "all",
+  "learning_rate": 0.0001,
+  "batch_size": 32,
+  "weight_decay": 0.05,
+  "weighted_loss": false,
+  "sampler": true,
+  "seed": 43,
+  "epoch_maks": 20,
+  "epoch_dijalankan": 6,
+  "epoch_terbaik": 1,
+  "f1_macro_val_terbaik": 0.794,
+  "acc_val_terbaik": 0.9633,
+  "parameter_dilatih": 27522430,
+  "persen_parameter_dilatih": 100.0,
+  "waktu_detik": 219.8,
+  "checkpoint": "outputs\\models\\r6_seed43.pt"
+}

@@ -1,0 +1,49 @@
+{
+  "nama": "test_r2_all",
+  "checkpoint": {
+    "path": "outputs\\models\\r2_all.pt",
+    "skema": "all",
+    "epoch": 9,
+    "f1_macro_val": 0.7530316175053017
+  },
+  "metrik": {
+    "jumlah_sampel": 762,
+    "akurasi": 0.9685,
+    "precision_macro": 0.8826,
+    "recall_macro": 0.8138,
+    "f1_macro": 0.8413,
+    "precision_weighted": 0.9668,
+    "recall_weighted": 0.9685,
+    "f1_weighted": 0.9671
+  },
+  "per_kelas": [
+    {
+      "kelas": "Healthy",
+      "precision": 0.9734,
+      "recall": 0.992,
+      "f1": 0.9826,
+      "n_test": 627
+    },
+    {
+      "kelas": "Smallish",
+      "precision": 0.9569,
+      "recall": 0.888,
+      "f1": 0.9212,
+      "n_test": 125
+    },
+    {
+      "kelas": "Yellowish",
+      "precision": 0.6,
+      "recall": 0.375,
+      "f1": 0.4615,
+      "n_test": 8
+    },
+    {
+      "kelas": "Dead",
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "n_test": 2
+    }
+  ]
+}
