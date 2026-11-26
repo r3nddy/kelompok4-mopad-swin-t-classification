@@ -1,6 +1,6 @@
 # Klasifikasi Kesehatan Pohon Sawit dengan Swin Transformer (Kelompok 4)
 
-Proyek pengganti UTS mata kuliah Kecerdasan Buatan. Klasifikasi 5 kelas kondisi
+Proyek pengganti UTS mata kuliah Kecerdasan Buatan. Klasifikasi 4 kelas kondisi
 pohon sawit dari crop RoI citra UAV dataset **MOPAD** memakai transfer learning
 **Swin Transformer Tiny (Swin-T)** pra-latih ImageNet.
 
@@ -14,10 +14,10 @@ Format COCO, citra UAV 1024×1024, anotasi bounding box per pohon.
 | Kelas | Keterangan |
 |---|---|
 | Healthy | pohon sehat |
-| Mismanaged | perawatan buruk |
 | Smallish | tajuk kecil |
 | Yellowish | daun menguning |
 | Dead | pohon mati |
+| Mismanaged | perawatan buruk — **tidak ada di rilis data**, tidak dipakai |
 
 Lokasi lokal: `dataset/raw/MOPAD/` berisi `train2017/` (1803 gambar),
 `val2017/` (500 gambar), dan `annotations/`. Catatan audit: JSON anotasi hanya
@@ -30,8 +30,10 @@ keputusan tim/dosen — lihat PRD §11).
 
 - **Backbone:** `torchvision.models.swin_t(weights=Swin_T_Weights.IMAGENET1K_V1)`.
   Arsitektur tidak dibangun dari nol.
-- **Head:** diganti menjadi 5 kelas,
-  `model.head = nn.Linear(model.head.in_features, 5)`.
+- **Head:** diganti menjadi 4 kelas,
+  `model.head = nn.Linear(model.head.in_features, 4)`.
+  Rilis MOPAD yang dipakai tidak memuat kelas Mismanaged (0 anotasi), jadi head
+  memakai 4 kelas; lihat catatan di bagian Dataset.
 - **Input:** crop RoI bbox + 16 px konteks, resize 224×224, normalisasi
   ImageNet (`mean=[0.485, 0.456, 0.406]`, `std=[0.229, 0.224, 0.225]`).
   Normalisasi (FR-07) dikerjakan di `src/dataset.py` saat batch dibaca, bukan
@@ -71,8 +73,11 @@ keputusan tim/dosen — lihat PRD §11).
 │   ├── dataset.py    # Dataset + transformasi + DataLoader
 │   ├── model.py      # swin_t + head 4 kelas
 │   ├── train.py      # loop pelatihan
+│   ├── inference.py  # transformasi + TTA (dipakai evaluate dan API)
+│   ├── ensemble.py   # rata-rata softmax antar-seed (eksperimen, tidak dipakai)
 │   └── evaluate.py   # metrik, confusion matrix
 ├── notebooks/        # tipis: memanggil src/, semua sudah dieksekusi
+│   ├── 00_alur_lengkap_colab.ipynb  # pipeline penuh dari nol (Colab/T4)
 │   ├── 01_audit_split_eda.ipynb  # audit -> split -> crop -> EDA
 │   ├── 02_pelatihan.ipynb        # 5 eksperimen + kurva + justifikasi
 │   └── 03_evaluasi.ipynb         # test set, confusion matrix, diskusi
@@ -88,7 +93,14 @@ keputusan tim/dosen — lihat PRD §11).
 ```
 
 Modul yang sudah jadi: seluruh `src/` (audit, split, preprocess, eda, dataset,
-model, train, evaluate), plus tiga notebook yang sudah dieksekusi.
+model, train, evaluate), plus empat notebook.
+
+`notebooks/00_alur_lengkap_colab.ipynb` menjalankan seluruh pipeline dari nol
+(clone/Drive → dataset → audit → split → crop → EDA → 5 run latih → pilih dari
+validation → evaluasi test → inferensi satu citra → simpan artefak ke Drive).
+Semua nilai sudah diisi bawaan (repo publik + folder Drive MOPAD resmi), jadi
+cukup `Runtime > Run all` dengan GPU T4. Jangan `uv sync` di sana (lihat catatan
+di notebook bagian 1).
 
 ```bash
 uv run python -m src.audit        # laporan audit -> outputs/reports/audit_*.md
@@ -105,8 +117,15 @@ uv run python -m src.train --skema stage4 --lr 5e-5 --nama r3_stage4
 uv run python -m src.train --skema all    --weighted-loss --nama r4_wloss
 uv run python -m src.train --skema all    --sampler       --nama r5_sampler
 
-# Evaluasi test set (sekali, setelah konfigurasi final dipilih)
-uv run python -m src.evaluate --ckpt outputs/models/r2_all.pt --nama final
+# Evaluasi test set (sekali, setelah konfigurasi final dipilih).
+# --tta = flip horizontal, sama dengan API; dipilih dari validation set.
+uv run python -m src.evaluate --ckpt outputs/models/r5_sampler.pt --nama final --tta
+
+# Eksperimen lanjutan (lihat outputs/reports/eksperimen_*.md).
+# Checkpoint pembanding (r1..r4, r6, r7) sudah dihapus dari repo; latih ulang
+# dengan perintah di atas sebelum menjalankan ensemble.
+uv run python -m src.train --skema all --sampler --seed 43 --nama r6_seed43
+uv run python -m src.ensemble --ckpt outputs/models/r5_sampler.pt outputs/models/r6_seed43.pt --rinci
 ```
 
 ## Environment (uv)
