@@ -27,7 +27,7 @@ setelah ada bukti di `git log` / file** (path:baris, nama commit, atau run
 | A4 | Ablasi jitter (tanpa / p=0,3 / penuh) pada satu level saja | SELESAI (2026-11-30) | Run + laporan |
 | A5 | Tahap *decoupled* (bekukan backbone, head class-balanced di subset seimbang) | SELESAI (2026-11-30) — hasil negatif | Kode + run |
 | A6 | Notebook "10b. Ablasi augmentasi", estimasi runtime, tabel Bagian 7 | SELESAI (2026-11-30) | Selesai |
-| A7 | Push `src/` ke `origin/main` | BELUM | Setelah commit Tahap 2 |
+| A7 | Push `src/` ke `origin/main` | **TERVERIFIKASI (2026-11-30)**: `origin/main` (`de7d577`) sudah memuat `preset_augmentasi`, `SLIDE.md`, notebook 00 baru. Perubahan lokal setelah itu (README, notebook 00) belum di-push | Push terakhir |
 | B9 | Dokumentasi optimizer/scheduler/WD/epoch + LR head vs backbone di laporan | SELESAI (2026-11-30) | Lengkap + justifikasi |
 | B13 | Slide presentasi; laporan `.docx` sesuai format (Cambria 12, spasi 1,5, A4, cover, maks 20 hlm) | BELUM | Selesai |
 | C | Ketidakcocokan angka (R4 acc val, TTA 0,8240 vs 0,8329) | SELESAI (2026-11-30) | Satu angka kanonik |
