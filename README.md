@@ -8,7 +8,7 @@
 
 <p align="center">
   <a href="https://colab.research.google.com/github/r3nddy/kelompok4-mopad-swin-t-classification/blob/main/notebooks/00_alur_lengkap_colab.ipynb">
-    <img src="https://colab.research.google.com/assets/colab-badge.svg" alt="Buka di Google Colab" height="64" title="Jalankan seluruh pipeline di Google Colab">
+    <img src="https://colab.research.google.com/assets/colab-badge.svg" alt="Open in Colab" width="468" height="80" title="Jalankan seluruh pipeline di Google Colab">
   </a>
 </p>
 
