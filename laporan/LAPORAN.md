@@ -341,10 +341,55 @@ Tiga skema pembekuan diuji:
 
 ### 8.1 Konfigurasi Umum
 
-Semua run memakai seed 42, batch size 32, AdamW dengan weight decay 0,05,
-cosine annealing schedule, dan automatic mixed precision. Pemilihan checkpoint
-dan early stopping memakai **macro-F1 validation** dengan patience 5 epoch dan
-selisih minimum 1e-4. Test set tidak dipakai pada tahap ini.
+Tabel berikut adalah nilai yang **benar-benar dipakai** di kode (`src/config.py`,
+`src/train.py`), bukan nilai yang diusulkan:
+
+| Komponen | Nilai | Catatan |
+|---|---|---|
+| Optimizer | AdamW (`torch.optim.AdamW`) | β default PyTorch (0,9 / 0,999) |
+| Learning rate backbone | **1e-4** (R3 `stage4`: 5e-5) | satu `param_group` untuk semua parameter |
+| Learning rate head | **1e-4** (R3: 5e-5) | **sama dengan backbone**, tidak dipisah |
+| Weight decay | 0,05 | diterapkan ke semua parameter yang dilatih |
+| Scheduler | `CosineAnnealingLR(T_max = epoch_maks)` | LR turun halus, bukan step decay |
+| Batch size | 32 | |
+| Epoch maksimum | 20 | |
+| Epoch yang benar-benar dijalankan | R1 8/13 · R2 9/14 · R3 6/11 · R4 15/20 · R5 6/11 | angka kiri = epoch terbaik, kanan = total |
+| Early stopping | patience 5, `min_delta` 1e-4 | berbasis macro-F1 validation |
+| Presisi | AMP (`torch.amp.autocast` + `GradScaler`) | |
+| Seed | 42 (Python, NumPy, PyTorch, CUDA) | `cudnn.benchmark = False` |
+
+**Backbone dibekukan di fase awal?** Tidak dalam pengertian bertahap. Pembekuan
+diterapkan **sekaligus sepanjang run**, bukan sebagai fase pemanasan:
+
+| Skema | Backbone | Parameter dilatih |
+|---|---|---|
+| `head` | beku total | 3.076 (0,01%) |
+| `stage4` | beku kecuali stage terakhir + norm | 15.371.188 (55,85%) |
+| `all` (final) | **tidak beku** | 27.522.430 (100%) |
+
+Tidak ada jadwal "beku dulu lalu buka" (progressive unfreezing). R1 dan R3
+menguji pembekuan sebagai **skema permanen**, dan hasilnya (0,4591 dan 0,5278)
+lebih buruk dari melatih semua layer (0,7530), sehingga skema final tidak
+membekukan backbone sama sekali.
+
+**Apakah LR dituning di validation?** Ya, tetapi **sempit** dan tidak terisolasi:
+
+- Hanya dua nilai LR diuji: 1e-4 (R1, R2, R4, R5) dan 5e-5 (R3).
+- LR 5e-5 **hanya** dipakai bersama skema `stage4`, sehingga efek LR bercampur
+  dengan efek skema. Tidak ada run `all` pada LR 5e-5 di set awal.
+- Pemilihan 1e-4 sebagai nilai dasar mengikuti PRD (FR-16, "LR kecil"), bukan
+  hasil sweep. Justifikasinya: LR besar merusak bobot pra-latih pada dataset
+  kecil; 1e-4 adalah nilai konservatif yang umum untuk fine-tuning Swin.
+- Tidak ada tabel grid (LR × weight decay × batch size) dan tidak ada
+  justifikasi tertulis untuk rentang yang dipilih. Ini keterbatasan yang diakui.
+
+Tahap decoupled (Bagian 8.5) memakai LR head terpisah 1e-3, lebih besar karena
+hanya 3.076 parameter yang dilatih; ini satu-satunya tempat LR head dan backbone
+dibedakan.
+
+Semua run memakai batch size 32, weight decay 0,05, cosine annealing, dan AMP.
+Pemilihan checkpoint dan early stopping memakai **macro-F1 validation** dengan
+patience 5 epoch dan selisih minimum 1e-4. Test set tidak dipakai pada tahap ini.
 
 Lima konfigurasi dibandingkan:
 

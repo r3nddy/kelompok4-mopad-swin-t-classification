@@ -28,7 +28,7 @@ setelah ada bukti di `git log` / file** (path:baris, nama commit, atau run
 | A5 | Tahap *decoupled* (bekukan backbone, head class-balanced di subset seimbang) | SELESAI (2026-11-30) — hasil negatif | Kode + run |
 | A6 | Notebook "10b. Ablasi augmentasi", estimasi runtime, tabel Bagian 7 | SELESAI (2026-11-30) | Selesai |
 | A7 | Push `src/` ke `origin/main` | BELUM | Setelah commit Tahap 2 |
-| B9 | Dokumentasi optimizer/scheduler/WD/epoch + LR head vs backbone di laporan | SEBAGIAN | Lengkap + justifikasi |
+| B9 | Dokumentasi optimizer/scheduler/WD/epoch + LR head vs backbone di laporan | SELESAI (2026-11-30) | Lengkap + justifikasi |
 | B13 | Slide presentasi; laporan `.docx` sesuai format (Cambria 12, spasi 1,5, A4, cover, maks 20 hlm) | BELUM | Selesai |
 | C | Ketidakcocokan angka (R4 acc val, TTA 0,8240 vs 0,8329) | SELESAI (2026-11-30) | Satu angka kanonik |
 | K1 | Pemilihan TTA flip-H berdasarkan val yang noise (σ 0,0074) | SELESAI (2026-11-30) | Dilaporkan jujur / protokol ditegaskan |
@@ -247,26 +247,30 @@ cosine, WD, maupun epoch terbaik. LR head dan backbone tidak dipisah (`train.py:
 
 **Yang harus ditulis di `LAPORAN.md` §8.1:**
 
-- [ ] AdamW, LR 1e-4 (backbone dan head sama), cosine annealing (`T_max = epoch maks`),
+- [x] AdamW, LR 1e-4 (backbone dan head sama), cosine annealing (`T_max = epoch maks`),
       weight decay 0,05, batch 32, maks 20 epoch, patience 5.
-- [ ] Epoch terbaik per run: R1 8/13, R2 9/14, R3 6/11, R4 15/20, R5 6/11, R6 1/6, R7 6/11.
-- [ ] Backbone dibekukan di fase awal: hanya pada skema `head` dan `stage4`; skema final
-      melatih semua layer — ini harus ditulis sebagai pilihan, bukan kelalaian.
-- [ ] Justifikasi LR: R3 (5e-5) menggabungkan efek skema dan LR; **belum ada**
-      sweep LR terpisah → tulis sebagai keterbatasan atau jalankan sweep {5e-5, 1e-4}
-      × skema `all` dengan sampler.
-- [ ] Bila A5 dikerjakan: tulis LR head/backbone terpisah di tahap decoupled.
+- [x] Epoch terbaik per run: R1 8/13, R2 9/14, R3 6/11, R4 15/20, R5 6/11.
+      R6/R7 tidak masuk tabel §8.1 karena hanya pengulangan seed; angkanya di §10.5.
+- [x] Backbone dibekukan di fase awal: hanya pada skema `head` dan `stage4`; skema final
+      melatih semua layer — ditulis sebagai pilihan, bukan kelalaian.
+- [x] Justifikasi LR: R3 (5e-5) menggabungkan efek skema dan LR; **belum ada**
+      sweep LR terpisah → ditulis sebagai keterbatasan.
+- [x] Bila A5 dikerjakan: LR head/backbone terpisah di tahap decoupled (1e-3 vs 1e-4).
 
-Bukti: `______`
+Bukti: `laporan/LAPORAN.md` §8.1 (tabel konfigurasi, tabel pembekuan, paragraf
+justifikasi LR dan keterbatasannya).
 
 ### B13. Luaran dokumen
 
 - [ ] Laporan `.docx`/`.pdf`: cover + identitas kelompok, daftar isi, Cambria 12,
       spasi 1,5, A4, margin normal, maks 20 halaman isi, kode Courier New 10.
-- [ ] Slide presentasi (±15 menit) + bahan tanya jawab (±10 menit): `.pptx`/PDF.
+- [x] Slide presentasi (±15 menit) + bahan tanya jawab (±10 menit).
+      `laporan/SLIDE.md`: 15 slide + 6 pertanyaan tanya jawab. Belum diekspor ke
+      `.pptx` (butuh aplikasi presentasi; konversi manual atau Marp).
 - [ ] Simpan di `laporan/` dan sebutkan di README bagian Luaran.
+      **Sebagian:** `laporan/SLIDE.md` sudah ada; README belum menyebutnya.
 
-Bukti: `______`
+Bukti: `laporan/SLIDE.md` (15 slide). Laporan `.docx` belum dibuat.
 
 ---
 

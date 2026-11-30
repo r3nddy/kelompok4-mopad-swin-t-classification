@@ -406,9 +406,13 @@ pola confusion matrix (Healthy ↔ Smallish terbanyak) dan urutan peringkat run.
 | Dokumen | Isi |
 |---|---|
 | [`laporan/LAPORAN.md`](laporan/LAPORAN.md) | Laporan proyek lengkap |
+| [`laporan/SLIDE.md`](laporan/SLIDE.md) | Slide presentasi 15 menit + bahan tanya jawab |
 | [`docs/PRD.md`](docs/PRD.md) | Spesifikasi kebutuhan (FR/NFR) |
 | [`outputs/reports/`](outputs/reports) | Semua metrik, riwayat latih, tabel eksperimen |
 | [`backend/README.md`](backend/README.md) | Detail API |
 
 Luaran tugas: laporan (maks. 20 halaman isi, Cambria 12, spasi 1,5, A4), kode program
 (notebook/script), dan slide presentasi.
+
+> Status luaran: laporan masih `.md` (belum `.docx`/`.pdf` berformat resmi); slide
+> masih `.md` (belum `.pptx`). Konversi format belum dikerjakan.
