@@ -9,7 +9,7 @@ Test set tidak dipakai di tahap ini.
 | `r1_head` | Head saja | head | 0.0001 | - | 8/13 | 0.4591 | 0.9462 | 0.1968/0.1988 | 287 s |
 | `r2_all` | Semua layer | all | 0.0001 | - | 9/14 | 0.7530 | 0.9711 | 0.0592/0.1041 | 549 s |
 | `r3_stage4` | Stage 4 + head | stage4 | 5e-05 | - | 6/11 | 0.5278 | 0.9619 | 0.1071/0.1231 | 292 s |
-| `r4_wloss` | Semua layer + weighted loss | all | 0.0001 | weighted loss | 15/20 | 0.7537 | 0.9593 | 0.1006/0.6030 | 765 s |
+| `r4_wloss` | Semua layer + weighted loss | all | 0.0001 | weighted loss | 15/20 | 0.7537 | 0.9659 | 0.1006/0.6030 | 765 s |
 | `r5_sampler` | Semua layer + weighted sampler | all | 0.0001 | sampler | 6/11 | 0.7793 | 0.9646 | 0.0508/0.1090 | 430 s |
 
 Konfigurasi terbaik: **`r5_sampler`** (Semua layer + weighted sampler), F1 macro val **0.7793**.

@@ -1,7 +1,10 @@
 """Evaluasi model pada test set: metrik, confusion matrix, laporan per kelas (FR-22 s/d FR-25).
 
-Test set dipakai **sekali** di sini, setelah konfigurasi dipilih lewat validation
-set (FR-19). Modul ini tidak melakukan tuning apa pun.
+Modul ini tidak melakukan tuning apa pun: konfigurasi dipilih lewat validation
+set (FR-19). Catatan protokol yang harus dibaca bersama hasil: test set dipakai
+untuk angka final satu kali, tetapi commit 4 run pembanding (`eval_test_r1..r4`)
+dan R5 tanpa TTA juga dijalankan di test atas permintaan tim. Akibatnya test
+tidak sepenuhnya netral; keputusan model tetap diambil dari validation set.
 
 Luaran per checkpoint:
 
@@ -280,7 +283,9 @@ def simpan_laporan(nama: str, metrik: dict, per_kelas: list[dict], ckpt_info: di
         "  weighted menandakan performa kelas minoritas jauh di bawah mayoritas.",
         "- Kelas dengan `n test` kecil harus dibaca bersama n-nya; satu kesalahan",
         "  menggeser F1 secara besar.",
-        "- Test set dipakai sekali, setelah konfigurasi dipilih di validation set.",
+        "- Hasil test dibaca sebagai laporan final. Model dipilih dari validation,",
+        "  tetapi test juga pernah dipakai untuk membandingkan run pembanding, jadi",
+        "  test tidak sepenuhnya netral.",
     ]
 
     path_md = config.REPORTS_DIR / f"eval_{nama}.md"

@@ -35,4 +35,6 @@ Skema unfreeze: `all` · epoch terbaik: 15 (val F1 macro 0.7537)
   weighted menandakan performa kelas minoritas jauh di bawah mayoritas.
 - Kelas dengan `n test` kecil harus dibaca bersama n-nya; satu kesalahan
   menggeser F1 secara besar.
-- Test set dipakai sekali, setelah konfigurasi dipilih di validation set.
+- Model dipilih dari validation; test dipakai untuk angka final. Run pembanding
+  (R1-R4) dan R5 tanpa TTA juga pernah dievaluasi di test, jadi test tidak
+  sepenuhnya netral.

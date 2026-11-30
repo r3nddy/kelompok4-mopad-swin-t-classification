@@ -16,7 +16,7 @@ menggunakan transfer learning Swin Transformer Tiny pra-latih ImageNet. Dataset
 diaudit, dibersihkan, dan dibagi ulang per pohon unik karena tile MOPAD saling
 bergeser hanya beberapa piksel sehingga pembagian per gambar akan membocorkan
 data. Lima konfigurasi fine-tuning dan penanganan ketidakseimbangan dibandingkan
-pada validation set, lalu model terbaik dievaluasi sekali pada test set. Model
+pada validation set, lalu model terbaik dilaporkan pada test set. Model
 terpilih mencapai akurasi 0,9685 dan F1-macro 0,8844 pada 762 pohon uji,
 dengan TTA flip horizontal yang sama dipakai aplikasi.
 Kelas mayoritas (Healthy) dan kelas menengah (Smallish) dikenali dengan baik
@@ -349,7 +349,7 @@ kelas, sehingga setiap batch memuat kelas langka sesering kelas mayoritas.
 | R1 | head | 1e-4 | — | 8/13 | 0,4591 | 0,9462 | 0,197/0,199 | 287 s |
 | R2 | all | 1e-4 | — | 9/14 | 0,7530 | 0,9711 | 0,059/0,104 | 549 s |
 | R3 | stage4 | 5e-5 | — | 6/11 | 0,5278 | 0,9619 | 0,107/0,123 | 292 s |
-| R4 | all | 1e-4 | weighted loss | 15/20 | 0,7537 | 0,9593 | 0,101/0,603 | 765 s |
+| R4 | all | 1e-4 | weighted loss | 15/20 | 0,7537 | 0,9659 | 0,101/0,603 | 765 s |
 | R5 | all | 1e-4 | weighted sampler | 6/11 | **0,7793** | 0,9646 | 0,051/0,109 | 430 s |
 
 ![Kurva R5](../outputs/figures/eval_curve_final.png)
@@ -381,15 +381,27 @@ kelas, sehingga setiap batch memuat kelas langka sesering kelas mayoritas.
 
 ## 9. Hasil Evaluasi Test Set
 
-Test set dipakai **sekali**, setelah konfigurasi dipilih. Model terpilih adalah
+Pemilihan konfigurasi (skema, LR, penanganan imbalance, dan checkpoint) seluruhnya
+memakai validation set. Angka final di bawah dilaporkan dari **satu** model terpilih.
+
+**Catatan protokol yang harus dibaca bersama angka di bawah.** Test set tidak
+sepenuhnya netral. Setelah model terpilih, empat run pembanding (R1–R4) dan R5
+tanpa TTA juga dievaluasi di test atas permintaan tim; rinciannya ada di
+`outputs/reports/eksperimen_test.md`. Evaluasi ulang itu **tidak** mengubah
+pilihan model — keputusan tetap mengikuti validation set — tetapi pembaca harus
+tahu bahwa test sudah dilihat lebih dari satu kali. Model terpilih adalah
 R5 (seluruh layer, weighted sampler, epoch 6).
 
 Prediksi memakai **test-time augmentation (TTA) flip horizontal**: softmax citra
-asli dirata-ratakan dengan softmax citra yang dicerminkan kiri-kanan. Pilihan ini
-ditetapkan dari validation set (F1-macro 0,7793 tanpa TTA → 0,8240 dengan flip
-horizontal; flip vertikal hanya 0,7913 dan gabungan keduanya 0,8088), bukan dari
-test set. TTA yang sama dipakai API sehingga angka laporan mencerminkan apa yang
-dilihat pengguna aplikasi.
+asli dirata-ratakan dengan softmax citra yang dicerminkan kiri-kanan. Varian TTA
+dipilih dari validation set: F1-macro 0,7793 tanpa TTA → 0,8329 dengan TTA
+sebagaimana diimplementasikan; flip vertikal saja 0,7913 dan gabungan keduanya
+0,8088. Angka 0,8329 adalah yang benar-benar dihasilkan `src/inference.py`
+(rata-rata softmax asli dan flip-H). TTA yang sama dipakai API sehingga angka
+laporan mencerminkan apa yang dilihat pengguna aplikasi.
+Keuntungan TTA tidak seragam antar-seed (lihat §10.4): +0,054 pada seed 42, 0,000
+pada seed 43, dan −0,010 pada seed 44, sehingga klaim keunggulan TTA harus dibaca
+sebagai keterbatasan, bukan bukti kuat.
 
 **Tabel 5.** Metrik keseluruhan pada test set (762 sampel).
 

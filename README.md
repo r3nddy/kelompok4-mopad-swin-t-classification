@@ -72,7 +72,7 @@ yang dipakai adalah anotasi bounding box yang sudah tersedia di dataset MOPAD.
 | **4. Crop** | Tile + bbox | Potong bbox + 16 px konteks → resize 224×224 | `dataset/processed/` (5.077 crop) |
 | **5. EDA** | Manifest split | Hitung distribusi kelas, ukuran bbox, contoh citra | `outputs/figures/eda_*.png` |
 | **6. Latih** | Crop 224×224 | Fine-tune Swin-T, pilih model dari *validation* | `outputs/models/*.pt` |
-| **7. Evaluasi** | Checkpoint | Prediksi test set sekali, hitung metrik | `outputs/reports/eval_final.md` |
+| **7. Evaluasi** | Checkpoint | Hitung metrik test set (model dipilih dari validation) | `outputs/reports/eval_final.md` |
 | **8. Pakai** | Foto crop baru | Muat checkpoint → prediksi | API `POST /api/predict` |
 
 ---
@@ -91,7 +91,7 @@ yang dipakai adalah anotasi bounding box yang sudah tersedia di dataset MOPAD.
 | **Class imbalance** | Jumlah sampel antar kelas sangat tidak seimbang | Healthy 2.925 vs Dead 6 di data latih |
 | **Weighted loss / sampler** | Dua cara memberi kelas langka porsi lebih besar saat latihan | Diuji sebagai eksperimen |
 | **Validation set** | Data untuk memilih model dan mengatur parameter | **Dipakai** untuk memilih |
-| **Test set** | Data "ujian" yang tidak boleh dipakai saat memilih model | **Dipakai sekali** di akhir |
+| **Test set** | Data "ujian" akhir. Tidak dipakai untuk memilih model | **Angka final dilaporkan di sini**; pernah juga dipakai membandingkan run pembanding (lihat `outputs/reports/eksperimen_test.md`) |
 | **Data leakage** | Informasi data uji ikut masuk ke data latih → skor bagus palsu | Dihindari dengan split per pohon |
 | **Early stopping** | Berhenti lebih awal kalau performa validation tidak naik lagi | Patience 5 epoch |
 | **Checkpoint** | File `.pt` berisi bobot model + konfigurasi pada epoch terbaik | `outputs/models/r5_sampler.pt` |
@@ -220,7 +220,7 @@ uv run python -m src.train --skema stage4 --lr 5e-5 --nama r3_stage4
 uv run python -m src.train --skema all    --weighted-loss --nama r4_wloss
 uv run python -m src.train --skema all    --sampler       --nama r5_sampler
 
-# evaluasi test set (sekali, dengan TTA flip horizontal)
+# evaluasi test set untuk angka final (TTA flip horizontal)
 uv run python -m src.evaluate --ckpt outputs/models/r5_sampler.pt --nama final --tta
 
 # eksperimen lanjutan (lihat outputs/reports/eksperimen_*.md)
@@ -324,8 +324,11 @@ F1 macro memberi bobot sama untuk tiap kelas, sehingga kelas langka (Yellowish, 
 <details>
 <summary><b>Kenapa checkpoint dipilih dari validation, bukan test?</b></summary>
 
-Test set adalah "uji akhir" yang tidak boleh dilihat saat memilih model. Kalau dipakai memilih,
-angka test tidak lagi menggambarkan kemampuan model pada data baru. Lihat `src/train.py` (`latih`).
+Test set adalah "uji akhir". Pemilihan model (skema, LR, penanganan imbalance, checkpoint)
+selalu memakai validation. Catatan jujur: empat run pembanding dan R5 tanpa TTA juga pernah
+dievaluasi di test atas permintaan tim (`outputs/reports/eksperimen_test.md`), sehingga test
+tidak sepenuhnya netral. Kalau test dipakai memilih, angka test tidak lagi menggambarkan
+kemampuan model pada data baru. Lihat `src/train.py` (`latih`).
 </details>
 
 <details>

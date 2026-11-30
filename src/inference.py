@@ -5,9 +5,11 @@ transformasi yang identik. Backend (`backend/main.py`) mengimpor modul ini,
 jadi jangan menambah dependensi selain torch/torchvision.
 
 TTA = rata-rata probabilitas citra asli dan citra flip horizontal. Dipilih
-karena crop UAV tidak punya orientasi tetap; di validasi (r5_sampler) flip
-horizontal menaikkan macro-F1 0.7793 -> 0.8240, sedangkan flip vertikal hanya
-0.7913 dan gabungan keduanya 0.8088.
+karena crop UAV tidak punya orientasi tetap. Di validasi (r5_sampler, seed 42)
+flip horizontal menaikkan macro-F1 0.7793 -> 0.8329 (TTA sebagaimana di sini);
+flip vertikal saja 0.7913 dan gabungan keduanya 0.8088. Keuntungannya tidak
+seragam antar-seed (seed 43: 0.000, seed 44: -0.010), jadi jangan diklaim
+sebagai perbaikan pasti.
 
 Cek cepat tanpa GPU:
 
