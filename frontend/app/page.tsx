@@ -656,6 +656,66 @@ export default function Home() {
         </p>
         <p className="shrink-0">Kelompok 4 · Kecerdasan Buatan</p>
       </footer>
+
+      {/* Angka metode ditaruh di sini agar pengguna tahu batas kepercayaan hasil. */}
+      <section
+        aria-labelledby="judul-metode"
+        className="mt-5 rounded-[1.75rem] border border-kebun-pelepah/10 bg-kebun-kertas/60 p-5 sm:p-6"
+      >
+        <h2
+          id="judul-metode"
+          className="font-display text-base font-semibold text-kebun-pelepah"
+        >
+          Catatan metode
+        </h2>
+        <dl className="mt-3 grid gap-x-6 gap-y-3 text-xs leading-relaxed text-kebun-daun sm:grid-cols-2 lg:grid-cols-3">
+          <div>
+            <dt className="font-medium text-kebun-arang">Model final</dt>
+            <dd>
+              Swin-T, seluruh layer dilatih, weighted sampler, epoch 6. Dipilih
+              dari validation (macro-F1 0,7793), bukan dari test.
+            </dd>
+          </div>
+          <div>
+            <dt className="font-medium text-kebun-arang">Hasil test (762 pohon)</dt>
+            <dd>
+              Akurasi 0,9685 · F1 macro 0,8844 · F1 weighted 0,9692, dengan TTA
+              flip horizontal (tanpa TTA: 0,9659 dan 0,8750). TTA hanya mengubah
+              2 dari 762 prediksi.
+            </dd>
+          </div>
+          <div>
+            <dt className="font-medium text-kebun-arang">Per kelas</dt>
+            <dd>
+              Healthy F1 0,982 (n=627) · Smallish 0,924 (n=125) · Yellowish 0,632
+              (n=8) · Dead tidak terukur (n=2). Kesalahan tersering Healthy ↔
+              Smallish.
+            </dd>
+          </div>
+          <div>
+            <dt className="font-medium text-kebun-arang">Augmentasi</dt>
+            <dd>
+              Model final memakai preset <code>sedang</code> (flip, rotasi ±15°,
+              color jitter). Preset <code>kuat</code> lebih baik di validation
+              (3 seed) tetapi belum dipakai di aplikasi.
+            </dd>
+          </div>
+          <div>
+            <dt className="font-medium text-kebun-arang">Input yang diharapkan</dt>
+            <dd>
+              Satu crop pohon hampir persegi, di-resize ke 224×224. Tile penuh
+              berisi puluhan pohon akan hampir selalu diprediksi Healthy.
+            </dd>
+          </div>
+          <div>
+            <dt className="font-medium text-kebun-arang">Batas kepercayaan</dt>
+            <dd>
+              Split per pohon, tetapi 77% crop test berasal dari tile yang juga
+              dipakai latih (overlap piksel median 20%). Angka test optimistis.
+            </dd>
+          </div>
+        </dl>
+      </section>
     </main>
   );
 }
