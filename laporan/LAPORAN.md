@@ -154,11 +154,26 @@ dikerjakan saat batch dibaca oleh `DataLoader`.
 
 ### 4.3 Augmentasi
 
-Augmentasi hanya diterapkan pada data latih: flip horizontal, flip vertikal,
-rotasi ±15°, dan color jitter (brightness, contrast, saturation masing-masing
-0,2). Flip vertikal masuk akal karena citra UAV adalah pandangan dari atas,
-sehingga pohon tidak punya orientasi baku. Validation dan test tidak
-diaugmentasi.
+Augmentasi hanya diterapkan pada data latih, dengan tiga preset yang bisa dipilih
+lewat `--aug` di `src/train.py`:
+
+| Preset | Isi |
+|---|---|
+| `tanpa` | tanpa augmentasi; hanya normalisasi |
+| `sedang` | flip horizontal & vertikal, rotasi ±15°, color jitter penuh (p=1,0) |
+| `kuat` | flip H/V, rotasi 90/180/270, translasi 0,05, skala 0,9–1,1, Gaussian blur, jitter p=0,3, sudut terisi abu-abu (128) |
+
+Preset `sedang` adalah transformasi yang dipakai ketujuh run awal (R1–R7), jadi
+angkanya tetap sebanding. Preset `kuat` menambahkan rotasi sudut kanan (tajuk
+tidak punya orientasi baku) dan `fill` abu-abu supaya sudut kosong tidak tampak
+seperti objek gelap. Intensitas color jitter dapat dipisahkan lewat `--jitter
+{tanpa,ringan,penuh}` untuk ablasi.
+
+Flip vertikal masuk akal karena citra UAV adalah pandangan dari atas. Validation
+dan test **tidak** diaugmentasi; `buat_dataloader` selalu memakai
+`transform_eval()` untuk split selain train, dan `python -m src.dataset`
+meng-assert hal itu untuk semua preset. Hasil ablasi augmentasi dilaporkan di
+`outputs/reports/eksperimen_aug.md` (lihat juga Bagian 10b notebook Colab).
 
 ---
 
@@ -599,7 +614,7 @@ itu, perbandingan angka antar-penelitian tidak bermakna.
 | `src/eda.py` | EDA distribusi, imbalance, bbox (FR-09..FR-13) |
 | `src/dataset.py` | Dataset, augmentasi, normalisasi, DataLoader (FR-07, FR-17) |
 | `src/model.py` | Swin-T + head 4 kelas + skema unfreeze (FR-14..FR-16) |
-| `src/train.py` | loop pelatihan, checkpoint, early stop (FR-19..FR-21) |
+| `src/train.py` | loop pelatihan, checkpoint, early stop, tahap decoupled (FR-19..FR-21) |
 | `src/evaluate.py` | metrik, confusion matrix, laporan per kelas (FR-22..FR-25) |
 
 ## Lampiran B — Reproduksi

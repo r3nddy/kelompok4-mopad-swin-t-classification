@@ -142,8 +142,12 @@ sehingga metrik utama adalah **macro-F1**.
   Normalisasi dikerjakan di `src/dataset.py` saat batch dibaca, bukan saat crop (JPEG hanya 8-bit).
 - **Fine-tuning:** AdamW, LR awal **1e-4** (5e-5 untuk `stage4`), cosine schedule,
   weight decay 0,05, batch 32, maks 20 epoch, early stopping patience 5.
-- **Augmentasi (hanya train):** flip horizontal & vertikal, rotasi 15°,
-  color jitter (brightness/contrast/saturation 0,2). Val/test hanya resize + normalisasi.
+- **Augmentasi (hanya train):** tiga preset lewat `--aug`:
+  `tanpa` (hanya normalisasi), `sedang` (bawaan; flip H/V, rotasi ±15°, color jitter
+  penuh — transformasi yang dipakai `r1`–`r7`), dan `kuat` (flip H/V, rotasi
+  90/180/270, translate 0,05, skala 0,9–1,1, blur, jitter p=0,3, sudut abu-abu).
+  Intensitas jitter bisa dipisah lewat `--jitter {tanpa,ringan,penuh}`.
+  Val/test selalu hanya resize + normalisasi.
 
 ---
 
@@ -226,6 +230,15 @@ uv run python -m src.evaluate --ckpt outputs/models/r5_sampler.pt --nama final -
 # eksperimen lanjutan (lihat outputs/reports/eksperimen_*.md)
 uv run python -m src.train --skema all --sampler --seed 43 --nama r6_seed43
 uv run python -m src.ensemble --ckpt outputs/models/r5_sampler.pt outputs/models/r6_seed43.pt --rinci
+
+# ablasi augmentasi (lihat notebooks/00 Bagian 10b)
+uv run python -m src.train --skema all --sampler --aug tanpa  --nama r_aug_tanpa
+uv run python -m src.train --skema all --sampler --aug kuat   --nama r_aug_kuat
+uv run python -m src.train --skema all --sampler --aug sedang --jitter tanpa  --nama r_jit_tanpa
+uv run python -m src.train --skema all --sampler --aug sedang --jitter ringan --nama r_jit_ringan
+
+# tahap decoupled: backbone beku, head dilatih ulang pada subset seimbang
+uv run python -m src.train --decoupled-dari outputs/models/r5_sampler.pt --nama r_decoupled
 ```
 
 Dataset harus ada di `dataset/raw/MOPAD/` (`train2017/`, `val2017/`, `annotations/`).

@@ -4,8 +4,17 @@ Membaca crop hasil ``src/preprocess.py`` (``dataset/processed/{split}/{kelas}/*.
 dan manifest split untuk mendapatkan label. Normalisasi ImageNet dikerjakan di
 sini karena crop di disk masih JPEG 8-bit tanpa normalisasi.
 
-Augmentasi hanya aktif untuk split ``train`` (FR-17): flip, rotasi, dan color
-jitter. Val dan test hanya resize + normalisasi.
+Augmentasi hanya aktif untuk split ``train`` (FR-17). Ada tiga preset
+(``preset_augmentasi``):
+
+- ``"tanpa"`` : tanpa augmentasi, hanya normalisasi.
+- ``"sedang"``: transformasi lama yang dipakai tujuh run awal (r1..r7). Sengaja
+  tidak diubah satu nilai pun supaya run lama tetap sebanding.
+- ``"kuat"``  : rotasi sudut kanan, translasi, skala, blur, dan color jitter p=0,3.
+
+Intensitas color jitter bisa diatur terpisah (``jitter``) untuk ablasi: ``"tanpa"``,
+``"ringan"`` (p=0,3), atau ``"penuh"`` (p=1,0). Val dan test selalu hanya
+resize + normalisasi, tanpa augmentasi.
 
 Jalankan dari root proyek untuk cek cepat:
 
@@ -32,9 +41,26 @@ STD_IMAGENET = [0.229, 0.224, 0.225]
 # tampil di sudut mana pun; flip vertikal juga masuk akal untuk citra UAV.
 DERAJAT_ROTASI = 15
 
+# Preset augmentasi data latih. Urut dari paling ringan.
+PRESET_AUG = ("tanpa", "sedang", "kuat")
+
+# Pilihan intensitas color jitter dan probabilitas tiap operasinya.
+# "penuh" (p=1,0) sama dengan ColorJitter bawaan di transform lama.
+PILIHAN_JITTER = ("tanpa", "ringan", "penuh")
+P_JITTER = {"tanpa": 0.0, "ringan": 0.3, "penuh": 1.0}
+
+# Warna isi sudut setelah rotasi/translasi pada preset "kuat". Abu-abu netral
+# dipilih supaya sudut kosong tidak tampak seperti objek gelap (hitam).
+FILL_KUAT = (128, 128, 128)
+
 
 def transform_train() -> transforms.Compose:
-    """Transformasi data latih: augmentasi ringan lalu normalisasi (FR-17)."""
+    """Transformasi data latih preset ``"sedang"``: augmentasi ringan + normalisasi.
+
+    Ini juga transformasi yang dipakai tujuh run awal (r1..r7), jadi isinya
+    **tidak boleh diubah**. ``RandomRotation`` sengaja tanpa ``fill``: sudut
+    yang terpotong terisi hitam (0). Itu bagian dari definisi "sedang".
+    """
     return transforms.Compose(
         [
             transforms.RandomHorizontalFlip(),
@@ -55,6 +81,94 @@ def transform_eval() -> transforms.Compose:
             transforms.Normalize(MEAN_IMAGENET, STD_IMAGENET),
         ]
     )
+
+
+def buat_color_jitter(p: float) -> transforms.Compose | None:
+    """ColorJitter brightness/contrast/saturation 0,2 dengan probabilitas ``p``.
+
+    ``ColorJitter`` torchvision tidak punya argumen ``p``, jadi probabilitas
+    diterapkan lewat ``RandomApply``. ``p=0`` mengembalikan ``None`` supaya
+    jitter benar-benar tidak terpasang (bukan transform yang tidak berefek).
+    """
+    if p <= 0:
+        return None
+    jitter = transforms.ColorJitter(brightness=0.2, contrast=0.2, saturation=0.2)
+    if p >= 1:
+        return jitter
+    return transforms.RandomApply([jitter], p=p)
+
+
+def jitter_efektif(nama_preset: str, jitter: str | None) -> str:
+    """Nilai jitter yang benar-benar dipakai bila argumen ``jitter`` None.
+
+    Default mengikuti preset: ``"sedang"`` memakai jitter penuh (p=1,0) supaya
+    identik dengan transform lama, ``"kuat"`` memakai p=0,3, ``"tanpa"`` tidak
+    memakai jitter.
+    """
+    if jitter is not None:
+        if jitter not in PILIHAN_JITTER:
+            raise ValueError(f"jitter harus salah satu dari {PILIHAN_JITTER}, bukan {jitter!r}")
+        return jitter
+    if nama_preset == "sedang":
+        return "penuh"
+    if nama_preset == "kuat":
+        return "ringan"
+    return "tanpa"
+
+
+def preset_augmentasi(nama: str = "sedang", jitter: str | None = None) -> transforms.Compose:
+    """Transformasi data latih untuk satu preset augmentasi (A1, A2).
+
+    Argumen:
+        nama: ``"tanpa"``, ``"sedang"``, atau ``"kuat"``.
+        jitter: ``None`` (ikut preset), ``"tanpa"``, ``"ringan"`` (p=0,3), atau
+            ``"penuh"`` (p=1,0).
+
+    Mengembalikan:
+        ``transforms.Compose`` siap dipakai ``DatasetSawit``.
+    """
+    if nama not in PRESET_AUG:
+        raise ValueError(f"preset harus salah satu dari {PRESET_AUG}, bukan {nama!r}")
+    if nama == "tanpa" and jitter not in (None, "tanpa"):
+        # "tanpa" berarti tanpa augmentasi; jitter bertentangan dengan itu.
+        raise ValueError(f'preset "tanpa" tidak boleh dipasangkan jitter={jitter!r}.')
+    jitter = jitter_efektif(nama, jitter)
+
+    # Jalur identitas: "sedang" + jitter penuh = transform tujuh run lama.
+    if nama == "sedang" and jitter == "penuh":
+        return transform_train()
+
+    operasi: list = []
+    if nama == "sedang":
+        operasi += [
+            transforms.RandomHorizontalFlip(),
+            transforms.RandomVerticalFlip(),
+            transforms.RandomRotation(DERAJAT_ROTASI),
+        ]
+    elif nama == "kuat":
+        operasi += [
+            transforms.RandomHorizontalFlip(),
+            transforms.RandomVerticalFlip(),
+            # Rotasi sudut kanan tepat: 90/180/270 dipilih acak. Rentang
+            # (90, 90) berarti sudut tetap 90, bukan [-90, 90].
+            transforms.RandomChoice(
+                [
+                    transforms.RandomRotation((sudut, sudut), fill=FILL_KUAT)
+                    for sudut in (90, 180, 270)
+                ]
+            ),
+            transforms.RandomAffine(
+                degrees=0, translate=(0.05, 0.05), scale=(0.9, 1.1), fill=FILL_KUAT
+            ),
+            transforms.GaussianBlur(kernel_size=5, sigma=(0.1, 1.0)),
+        ]
+
+    jitter_transform = buat_color_jitter(P_JITTER[jitter])
+    if jitter_transform is not None:
+        operasi.append(jitter_transform)
+
+    operasi += [transforms.ToTensor(), transforms.Normalize(MEAN_IMAGENET, STD_IMAGENET)]
+    return transforms.Compose(operasi)
 
 
 def baca_manifest(split: str) -> list[dict]:
@@ -108,6 +222,8 @@ def buat_dataloader(
     batch_size: int = config.BATCH_SIZE,
     augmentasi: bool | None = None,
     sampler_seimbang: bool = False,
+    preset: str = "sedang",
+    jitter: str | None = None,
 ) -> DataLoader:
     """Membuat DataLoader untuk satu split.
 
@@ -117,13 +233,22 @@ def buat_dataloader(
         augmentasi: Default True untuk train, False untuk lainnya.
         sampler_seimbang: Jika True, sampel train diambil dengan peluang
             berbanding terbalik dengan frekuensi kelasnya (FR-18).
+        preset: Preset augmentasi untuk train (``"tanpa"``, ``"sedang"``,
+            ``"kuat"``). Diabaikan untuk val/test yang selalu tanpa augmentasi.
+        jitter: Intensitas color jitter (``None`` ikut preset, ``"tanpa"``,
+            ``"ringan"``, ``"penuh"``). Diabaikan untuk val/test.
 
     Mengembalikan:
         ``DataLoader`` yang siap diiterasi.
     """
     if augmentasi is None:
         augmentasi = split == "train"
-    dataset = DatasetSawit(split, transform_train() if augmentasi else transform_eval())
+    if augmentasi:
+        transform = preset_augmentasi(preset, jitter)
+    else:
+        # Val/test wajib bersih dari augmentasi, apa pun nilai preset/jitter.
+        transform = transform_eval()
+    dataset = DatasetSawit(split, transform)
 
     sampler = None
     if sampler_seimbang:
@@ -159,12 +284,29 @@ def hitung_bobot_kelas(split: str = "train") -> torch.Tensor:
 
 
 def main() -> None:
-    """Cek cepat: bentuk tensor, rentang nilai, dan distribusi loader."""
+    """Cek cepat: preset augmentasi, bentuk tensor, dan distribusi loader."""
+    # Uji yang tidak butuh dataset: preset "sedang" harus identik transform lama.
+    assert str(preset_augmentasi("sedang")) == str(transform_train()), (
+        "preset 'sedang' harus identik dengan transform_train()"
+    )
+    # Val/test tidak boleh berisi transform augmentasi apa pun.
+    for nama in PRESET_AUG:
+        assert str(buat_dataloader("val", preset=nama).dataset.transform) == str(transform_eval()), (
+            f"val tidak boleh diaugmentasi (preset {nama})"
+        )
+    print("OK: preset 'sedang' identik transform lama; val bersih untuk semua preset.")
+
     for split in config.PROPORSI_SPLIT:
         loader = buat_dataloader(split)
         gambar, label = next(iter(loader))
         print(f"{split:<5} sampel={len(loader.dataset):>5} batch={tuple(gambar.shape)} "
               f"label={tuple(label.shape)} rentang=({gambar.min():.2f}, {gambar.max():.2f})")
+
+    for nama in PRESET_AUG:
+        loader = buat_dataloader("train", preset=nama)
+        gambar, _ = next(iter(loader))
+        print(f"preset {nama:<6} batch={tuple(gambar.shape)} "
+              f"rentang=({gambar.min():.2f}, {gambar.max():.2f})")
 
     bobot = hitung_bobot_kelas()
     print("bobot kelas:", {k: round(float(w), 3) for k, w in zip(config.NAMA_KELAS, bobot)})

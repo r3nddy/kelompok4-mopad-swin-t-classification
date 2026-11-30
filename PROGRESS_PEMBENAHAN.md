@@ -21,13 +21,13 @@ setelah ada bukti di `git log` / file** (path:baris, nama commit, atau run
 
 | No | Butir | Status sekarang | Target |
 |---|---|---|---|
-| A1 | Preset augmentasi `tanpa` / `sedang` / `kuat` di `src/dataset.py` | BELUM | Selesai + tes `main()` |
-| A2 | `--aug` dan `--jitter` di `src/train.py`, tercatat di `run_*.json` | BELUM | Selesai |
-| A3 | Ablasi 3 level augmentasi (seed 42, +seed 43/44 bila Δ<0,015) | BELUM | Run + `eksperimen_aug.md` |
-| A4 | Ablasi jitter (tanpa / p=0,3 / penuh) pada satu level saja | BELUM | Run + laporan |
-| A5 | Tahap *decoupled* (bekukan backbone, head class-balanced di subset seimbang) | BELUM | Kode + run |
-| A6 | Notebook "10b. Ablasi augmentasi", estimasi runtime, tabel Bagian 7 | BELUM | Selesai |
-| A7 | Push `src/` ke `origin/main` | BELUM (belum ada perubahan) | Setelah A1–A6 |
+| A1 | Preset augmentasi `tanpa` / `sedang` / `kuat` di `src/dataset.py` | SELESAI (2026-11-30) | Selesai + tes `main()` |
+| A2 | `--aug` dan `--jitter` di `src/train.py`, tercatat di `run_*.json` | SELESAI (2026-11-30) | Selesai |
+| A3 | Ablasi 3 level augmentasi (seed 42, +seed 43/44 bila Δ<0,015) | KODE SIAP, run BELUM | Run + `eksperimen_aug.md` |
+| A4 | Ablasi jitter (tanpa / p=0,3 / penuh) pada satu level saja | KODE SIAP, run BELUM | Run + laporan |
+| A5 | Tahap *decoupled* (bekukan backbone, head class-balanced di subset seimbang) | KODE SELESAI + smoke test, run BELUM | Kode + run |
+| A6 | Notebook "10b. Ablasi augmentasi", estimasi runtime, tabel Bagian 7 | SELESAI (2026-11-30) | Selesai |
+| A7 | Push `src/` ke `origin/main` | BELUM | Setelah commit Tahap 2 |
 | B9 | Dokumentasi optimizer/scheduler/WD/epoch + LR head vs backbone di laporan | SEBAGIAN | Lengkap + justifikasi |
 | B13 | Slide presentasi; laporan `.docx` sesuai format (Cambria 12, spasi 1,5, A4, cover, maks 20 hlm) | BELUM | Selesai |
 | C | Ketidakcocokan angka (R4 acc val, TTA 0,8240 vs 0,8329) | SELESAI (2026-11-30) | Satu angka kanonik |
@@ -36,7 +36,8 @@ setelah ada bukti di `git log` / file** (path:baris, nama commit, atau run
 | N1 | Klaim Dead "tidak terukur" konsisten di README/laporan/notebook | SELESAI | — |
 | N2 | Kode dan komentar berbahasa Indonesia, docstring gaya `src/` | SELESAI | — |
 
-Legenda: **BELUM** = tidak ada jejak di repo · **SEBAGIAN** = ada sebagian ·
+Legenda: **BELUM** = tidak ada jejak di repo · **KODE SIAP** = implementasi ada dan
+lulus smoke test, run eksperimen belum dijalankan · **SEBAGIAN** = ada sebagian ·
 **SELESAI** = ada bukti · **Terbuka** = sudah dilaporkan, keputusan ada di tim/dosen.
 
 ---
@@ -65,13 +66,20 @@ latih: flip H/V, `RandomRotation(15)` **tanpa `fill=`** (jadi isi sudut = 0 / hi
 
 **Daftar periksa selesai:**
 
-- [ ] `preset_augmentasi` ada dengan tiga nama dan nilai persis.
-- [ ] `"sedang"` identik baris-demi-baris dengan `dataset.py:36-47` (diff manual).
-- [ ] Tidak ada `RandomRotation` yang meninggalkan `fill=0` di preset mana pun.
-- [ ] Val/test bersih dari augmentasi (dicek di `main()`).
+- [x] `preset_augmentasi` ada dengan tiga nama dan nilai persis.
+- [x] `"sedang"` identik dengan transform lama: `preset_augmentasi("sedang","penuh")`
+      mengembalikan `transform_train()` apa adanya, dan `python -m src.dataset`
+      meng-assert `str(...) == str(transform_train())`.
+- [x] Tidak ada `RandomRotation` yang meninggalkan `fill=0` di preset mana pun
+      kecuali `"sedang"` (sengaja, itu definisi transform lama). `"kuat"` memakai
+      `RandomChoice(RandomRotation((90,90)/(180,180)/(270,270), fill=(128,128,128)))`
+      — rentang `(90,90)` = sudut tetap, bukan ±90.
+- [x] Val/test bersih dari augmentasi (di-assert di `main()` untuk ketiga preset).
 - [ ] Commit + push.
 
-Bukti: `______`
+Bukti: `src/dataset.py` (`PRESET_AUG`, `PILIHAN_JITTER`, `preset_augmentasi`,
+`buat_dataloader(..., preset=, jitter=)`); keluaran `python -m src.dataset`:
+`OK: preset 'sedang' identik transform lama; val bersih untuk semua preset.`
 
 ---
 
@@ -96,12 +104,17 @@ transform identik" hanya bisa dibuktikan dari kode, bukan dari artefak.
 
 **Daftar periksa selesai:**
 
-- [ ] `--aug` dan `--jitter` ada di `--help`.
-- [ ] `run_*.json` baru memuat `"aug"` dan `"jitter"`.
-- [ ] Run lama tercatat transform-nya (minimal di dokumen).
+- [x] `--aug` dan `--jitter` ada di `--help`.
+- [x] `run_*.json` baru memuat `"aug"` dan `"jitter"` (nilai efektif; `--aug kuat`
+      tanpa `--jitter` tercatat `jitter="ringan"`). Kunci yang sama ditulis ke
+      checkpoint.
+- [x] Run lama tercatat transform-nya: catatan di `eksperimen_perbandingan.md`
+      (bagian Catatan) menyatakan r1–r7 = `aug="sedang", jitter="penuh"`, tanpa
+      mengubah `run_r1..r7.json`.
 - [ ] Commit + push.
 
-Bukti: `______`
+Bukti: `src/train.py` (`latih(..., aug=, jitter=)`, `--aug`, `--jitter`);
+smoke test: `latih('smoke_aug', aug='kuat')` → JSON `{"aug": "kuat", "jitter": "ringan"}`.
 
 ---
 
@@ -170,28 +183,37 @@ penuh 3553 sampel — itu **bukan** decoupled.
 
 **Daftar periksa selesai:**
 
-- [ ] Kode tahap 1→2 ada dengan docstring bahasa Indonesia.
+- [x] Kode tahap 1→2 ada dengan docstring bahasa Indonesia.
+      `latih_decoupled()` + `subset_seimbang()` di `src/train.py`, CLI
+      `--decoupled-dari`, `--per-kelas`, `--lr-head`.
 - [ ] Minimal satu run decoupled tersimpan (`run_*`, checkpoint, hist).
-- [ ] Penanganan Dead (6 sampel) dijelaskan tertulis.
+      **Smoke test lulus** (1 epoch, subset 2/kelas, checkpoint tidak ditulis ke disk
+      saat uji) tetapi run sungguhan belum dijalankan → Tahap 4.
+- [x] Penanganan Dead (6 sampel) dijelaskan tertulis: docstring `latih_decoupled`
+      menyatakan subset dibatasi 6/kelas (24 sampel) dan berisiko underfit.
 - [ ] Hasil (positif atau negatif) masuk `outputs/reports/`.
 - [ ] Commit + push.
 
-Bukti: `______`
+Bukti: `src/train.py` (`subset_seimbang`, `latih_decoupled`); smoke test
+`latih_decoupled('smoke_decoupled', ckpt r5_sampler, epoch_maks=1, per_kelas=2)`
+→ `parameter_dilatih=3.076` (hanya head), `jumlah_subset=8`.
 
 ---
 
 ### A6. Notebook dan dokumentasi
 
-- [ ] `notebooks/00_alur_lengkap_colab.ipynb`: sel markdown + kode **"10b. Ablasi
-      augmentasi"** dengan pola sama Langkah 10: `RUNS` berisi nama run + konfigurasi,
-      **lewati run yang `run_*.json`-nya sudah ada** (seperti `Langkah 10`), cetak tabel.
-- [ ] Estimasi runtime di Daftar Isi (baris ~86-88) diperbarui dengan jumlah run baru.
-- [ ] Tabel augmentasi di Bagian 7 (sekitar baris 699-733) memuat ketiga preset.
-- [ ] README bagian Augmentasi (`:145-146`) diperbarui.
-- [ ] `LAPORAN.md` §4.3 diperbarui.
+- [x] `notebooks/00_alur_lengkap_colab.ipynb`: sel markdown + kode **"10b. Ablasi
+      augmentasi"** (id `c10b-m`, `c10b-c`) dengan pola sama Langkah 10: daftar
+      `ABLASI`, lewati run yang `run_*.json`-nya sudah ada, cetak tabel dari JSON.
+- [x] Estimasi runtime di Daftar Isi diperbarui: 5 run ablasi ≈ 38 menit → total
+      ±90–105 menit bila ablasi dijalankan, kembali 50–65 menit bila dilewati.
+- [x] Tabel augmentasi di Bagian 7 memuat ketiga preset.
+- [x] README bagian Augmentasi + contoh CLI diperbarui.
+- [x] `LAPORAN.md` §4.3 diperbarui (tabel tiga preset + `--jitter`).
 - [ ] Commit + push.
 
-Bukti: `______`
+Bukti: notebook 00 (46 sel; `c10b-m`, `c10b-c` sebelum `c33`), `README.md` bagian
+Model + Cara menjalankan, `laporan/LAPORAN.md` §4.3.
 
 ---
 
@@ -313,3 +335,4 @@ permintaan tim; pemilihan tetap di val).
 |---|---|---|
 | 2026-11-30 | Dokumen dibuat dari audit read-only (A1–A6 BELUM, B9 SEBAGIAN, B13 BELUM, K1/K2 terbuka, C 2 ketidakcocokan) | Audit |
 | 2026-11-30 | Tahap 1 dikerjakan: C selesai (R4 0,9593→0,9659; TTA 0,8240→0,8329 di `LAPORAN.md`, `src/inference.py`, notebook 03); K2 selesai (klaim "sekali" diganti di 10 berkas). Belum di-commit. | Asisten |
+| 2026-11-30 | Tahap 2 dikerjakan: A1, A2, A5 (kode), A6 selesai. Ablasi (A3/A4) dan run decoupled belum dijalankan. Smoke test: preset/total transform OK, `latih_decoupled` 1 epoch OK. | Asisten |

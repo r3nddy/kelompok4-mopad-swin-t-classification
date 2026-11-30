@@ -33,7 +33,19 @@ Konfigurasi terbaik: **`r5_sampler`** (Semua layer + weighted sampler), F1 macro
 
 ## Catatan
 
+- **Augmentasi ketujuh run lama.** `run_r1..r7.json` dibuat sebelum ada pilihan
+  `--aug`, jadi tidak memuat kunci `aug`/`jitter`. Ketujuhnya memakai
+  `transform_train()` (`src/train.py:139` saat itu), yang sekarang setara
+  `aug="sedang", jitter="penuh"` (`preset_augmentasi("sedang", "penuh")`
+  mengembalikan `transform_train()` apa adanya; dicek oleh `python -m src.dataset`).
+  Run baru mencatat kedua kunci itu di JSON. Artefak run lama sengaja tidak diubah.
+
 - Selisih r2 dan r5 (0.753 vs 0.779) kecil dan bisa jadi noise validasi
   (762 sampel, Dead hanya 2). Keduanya dilaporkan; r5 dipilih karena
   metrik pemilihan yang sama (macro-F1) dan tidak ada kerugian akurasi.
 - Rentang waktu 287–765 s per run di RTX 4050, batch 32, tanpa AMP-off.
+- **Augmentasi ketujuh run ini.** Ketujuhnya dibuat sebelum ada pilihan `--aug`,
+  jadi `run_r1..r7.json` tidak memuat kunci `aug`/`jitter`. Semuanya memakai
+  `transform_train()` lama, yang sekarang setara `aug="sedang", jitter="penuh"`
+  (dijaga oleh `preset_augmentasi("sedang", "penuh")` dan di-assert di
+  `python -m src.dataset`). Artefak run lama sengaja tidak diubah.
