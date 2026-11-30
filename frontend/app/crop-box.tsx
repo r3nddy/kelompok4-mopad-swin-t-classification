@@ -19,7 +19,14 @@ type Props = {
  * Seret di mana saja untuk memindahkan kotak; ukuran diatur lewat slider
  * agar tidak berubah tak sengaja saat menggeser.
  */
-export default function CropBox({ src, lebar, tinggi, kotak, onUbah, alt }: Props) {
+export default function CropBox({
+  src,
+  lebar,
+  tinggi,
+  kotak,
+  onUbah,
+  alt,
+}: Props) {
   const gambarRef = useRef<HTMLImageElement>(null);
   const seretRef = useRef<{ x: number; y: number; kotak: Kotak } | null>(null);
   const [menyeret, setMenyeret] = useState(false);
@@ -29,8 +36,14 @@ export default function CropBox({ src, lebar, tinggi, kotak, onUbah, alt }: Prop
     const rect = gambarRef.current?.getBoundingClientRect();
     if (!rect) return { x: 0, y: 0 };
     return {
-      x: Math.min(Math.max(((clientX - rect.left) / rect.width) * lebar, 0), lebar),
-      y: Math.min(Math.max(((clientY - rect.top) / rect.height) * tinggi, 0), tinggi),
+      x: Math.min(
+        Math.max(((clientX - rect.left) / rect.width) * lebar, 0),
+        lebar,
+      ),
+      y: Math.min(
+        Math.max(((clientY - rect.top) / rect.height) * tinggi, 0),
+        tinggi,
+      ),
     };
   }
 
@@ -66,7 +79,10 @@ export default function CropBox({ src, lebar, tinggi, kotak, onUbah, alt }: Prop
         }`}
         onKeyDown={(e) => {
           // Geser 2% sisi per ketukan, 10% dengan Shift.
-          const langkah = Math.max(1, Math.round(kotak.sisi * (e.shiftKey ? 0.1 : 0.02)));
+          const langkah = Math.max(
+            1,
+            Math.round(kotak.sisi * (e.shiftKey ? 0.1 : 0.02)),
+          );
           const arah = {
             ArrowLeft: [-langkah, 0],
             ArrowRight: [langkah, 0],
@@ -87,7 +103,9 @@ export default function CropBox({ src, lebar, tinggi, kotak, onUbah, alt }: Prop
           const s = seretRef.current;
           if (!s) return;
           const titik = keCitra(e.clientX, e.clientY);
-          onUbah(geserKotak(lebar, tinggi, s.kotak, titik.x - s.x, titik.y - s.y));
+          onUbah(
+            geserKotak(lebar, tinggi, s.kotak, titik.x - s.x, titik.y - s.y),
+          );
         }}
         onPointerUp={() => {
           seretRef.current = null;

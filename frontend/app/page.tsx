@@ -13,7 +13,13 @@ import {
 } from "@/lib/api";
 import Bukit from "./bukit";
 import CropBox from "./crop-box";
-import { batasSisi, kotakAwal, potongGambar, ubahUkuranKotak, type Kotak } from "@/lib/crop";
+import {
+  batasSisi,
+  kotakAwal,
+  potongGambar,
+  ubahUkuranKotak,
+  type Kotak,
+} from "@/lib/crop";
 
 /** Warna tanda kelas; juga dipakai untuk batang probabilitas. */
 const WARNA_KELAS: Record<string, string> = {
@@ -54,7 +60,10 @@ export default function Home() {
   const [galatServer, setGalatServer] = useState<string | null>(null);
   const [file, setFile] = useState<File | null>(null);
   const [pratinjau, setPratinjau] = useState<string | null>(null);
-  const [ukuran, setUkuran] = useState<{ lebar: number; tinggi: number } | null>(null);
+  const [ukuran, setUkuran] = useState<{
+    lebar: number;
+    tinggi: number;
+  } | null>(null);
   const [kotak, setKotak] = useState<Kotak | null>(null);
   /** Bagian citra yang terlihat di pratinjau; dipakai untuk zoom dan geser citra. */
   const [hasil, setHasil] = useState<Prediksi | null>(null);
@@ -75,7 +84,9 @@ export default function Home() {
       setModels(m);
       setGalatServer(null);
     } catch (e) {
-      setGalatServer(e instanceof Error ? e.message : "Tidak bisa menghubungi API");
+      setGalatServer(
+        e instanceof Error ? e.message : "Tidak bisa menghubungi API",
+      );
     }
   }, []);
 
@@ -98,7 +109,9 @@ export default function Home() {
     setHasil(null);
     setLanjutkan(null);
     if (f && !f.type.startsWith("image/")) {
-      setGalat("File harus berupa gambar JPG atau PNG. Coba format lain atau simpan ulang gambarnya.");
+      setGalat(
+        "File harus berupa gambar JPG atau PNG. Coba format lain atau simpan ulang gambarnya.",
+      );
       return;
     }
     if (f && f.size > 10 * 1024 * 1024) {
@@ -126,7 +139,9 @@ export default function Home() {
       setKotak(kotakAwal(bitmap.width, bitmap.height));
       bitmap.close();
     } catch {
-      setGalat("Gambar ini tidak bisa dibaca peramban. Coba simpan ulang sebagai JPG atau PNG.");
+      setGalat(
+        "Gambar ini tidak bisa dibaca peramban. Coba simpan ulang sebagai JPG atau PNG.",
+      );
     }
   }
 
@@ -148,7 +163,10 @@ export default function Home() {
       setLanjutkan(p.probabilitas < 0.6 ? p.kelas : null);
       if (window.matchMedia("(max-width: 1023px)").matches) {
         requestAnimationFrame(() =>
-          hasilRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }),
+          hasilRef.current?.scrollIntoView({
+            behavior: "smooth",
+            block: "start",
+          }),
         );
       }
     } catch (e) {
@@ -184,7 +202,10 @@ export default function Home() {
         <div
           aria-hidden
           className="absolute inset-0 -z-10"
-          style={{ background: "linear-gradient(to bottom, #eef3e4 0%, #e6efda 45%, #dcebd4 100%)" }}
+          style={{
+            background:
+              "linear-gradient(to bottom, #eef3e4 0%, #e6efda 45%, #dcebd4 100%)",
+          }}
         />
         <div aria-hidden className="absolute inset-0 -z-10 overflow-hidden">
           <Bukit />
@@ -197,7 +218,12 @@ export default function Home() {
                 viewBox="0 0 40 40"
                 className="h-10 w-10 shrink-0 rounded-full bg-kebun-pelepah p-1.5 text-kebun-kabut"
               >
-                <g fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
+                <g
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.8"
+                  strokeLinecap="round"
+                >
                   <path d="M20 33V21" />
                   <path d="M20 21C12 21 8 16 8 10c7 0 12 4 12 11Z" />
                   <path d="M20 21c8 0 12-5 12-11-7 0-12 4-12 11Z" />
@@ -353,7 +379,14 @@ export default function Home() {
                     step={1}
                     value={kotak.sisi}
                     onChange={(e) =>
-                      setKotak(ubahUkuranKotak(ukuran.lebar, ukuran.tinggi, kotak, Number(e.target.value)))
+                      setKotak(
+                        ubahUkuranKotak(
+                          ukuran.lebar,
+                          ukuran.tinggi,
+                          kotak,
+                          Number(e.target.value),
+                        ),
+                      )
                     }
                     className="mt-1 w-full accent-kebun-tunas"
                   />
@@ -387,12 +420,16 @@ export default function Home() {
                   <path d="M9 29v6a4 4 0 0 0 4 4h22a4 4 0 0 0 4-4v-6" />
                 </svg>
                 <p className="mt-3 font-display text-lg font-semibold text-kebun-pelepah">
-                  {seret ? "Lepaskan untuk memuat gambar" : "Tarik gambar ke sini"}
+                  {seret
+                    ? "Lepaskan untuk memuat gambar"
+                    : "Tarik gambar ke sini"}
                 </p>
                 <p className="mt-1 text-sm text-kebun-daun">
                   atau klik untuk memilih dari perangkat
                 </p>
-                <p className="mt-3 text-xs text-kebun-daun/80">JPG atau PNG · maks. 10 MB</p>
+                <p className="mt-3 text-xs text-kebun-daun/80">
+                  JPG atau PNG · maks. 10 MB
+                </p>
               </>
             )}
             <input
@@ -437,7 +474,10 @@ export default function Home() {
           )}
 
           {galat && (
-            <p role="alert" className="mt-3 text-sm font-medium text-kebun-mati">
+            <p
+              role="alert"
+              className="mt-3 text-sm font-medium text-kebun-mati"
+            >
               {galat}
             </p>
           )}
@@ -474,32 +514,41 @@ export default function Home() {
                 Hasil muncul di sini setelah citra diklasifikasikan.
               </p>
               <ul className="mt-5 space-y-3 border-t border-kebun-tunas pt-5">
-                {(["Healthy", "Smallish", "Yellowish", "Dead"] as const).map((k) => (
-                  <li key={k} className="flex items-start gap-3">
-                    <span
-                      aria-hidden
-                      className="mt-2 h-2.5 w-2.5 shrink-0 rounded-full"
-                      style={{ backgroundColor: WARNA_KELAS[k] }}
-                    />
-                    <div>
-                      <p className="text-sm font-medium text-kebun-arang">
-                        {LABEL_KELAS[k]}
-                      </p>
-                      <p className="text-[0.8rem] leading-snug text-kebun-daun">
-                        {CIRI_KELAS[k]}
-                      </p>
-                    </div>
-                  </li>
-                ))}
+                {(["Healthy", "Smallish", "Yellowish", "Dead"] as const).map(
+                  (k) => (
+                    <li key={k} className="flex items-start gap-3">
+                      <span
+                        aria-hidden
+                        className="mt-2 h-2.5 w-2.5 shrink-0 rounded-full"
+                        style={{ backgroundColor: WARNA_KELAS[k] }}
+                      />
+                      <div>
+                        <p className="text-sm font-medium text-kebun-arang">
+                          {LABEL_KELAS[k]}
+                        </p>
+                        <p className="text-[0.8rem] leading-snug text-kebun-daun">
+                          {CIRI_KELAS[k]}
+                        </p>
+                      </div>
+                    </li>
+                  ),
+                )}
               </ul>
             </div>
           ) : (
-            <div key={`${hasil.checkpoint}-${hasil.kelas}-${hasil.probabilitas}`} className="hasil-muncul mt-2">
+            <div
+              key={`${hasil.checkpoint}-${hasil.kelas}-${hasil.probabilitas}`}
+              className="hasil-muncul mt-2"
+            >
               <div className="flex items-start gap-3">
                 <span
                   aria-hidden
                   className="mt-3 h-3 w-3 shrink-0 rounded-full"
-                  style={{ backgroundColor: WARNA_KELAS[hasil.kelas] ?? "var(--color-kebun-daun-muda)" }}
+                  style={{
+                    backgroundColor:
+                      WARNA_KELAS[hasil.kelas] ??
+                      "var(--color-kebun-daun-muda)",
+                  }}
                 />
                 <div>
                   <p className="font-display text-[2.1rem] font-semibold leading-tight text-kebun-pelepah">
@@ -511,7 +560,8 @@ export default function Home() {
                 </div>
               </div>
               <p className="mt-2 text-sm text-kebun-daun">
-                {CIRI_KELAS[hasil.kelas] ?? "Kondisi ditentukan dari tajuk pohon."}
+                {CIRI_KELAS[hasil.kelas] ??
+                  "Kondisi ditentukan dari tajuk pohon."}
               </p>
 
               <ul className="mt-6 space-y-3">
@@ -536,7 +586,9 @@ export default function Home() {
                         className="bilah h-full rounded-full"
                         style={{
                           width: `${Math.max(k.probabilitas * 100, 0.8)}%`,
-                          backgroundColor: WARNA_KELAS[k.kelas] ?? "var(--color-kebun-daun-muda)",
+                          backgroundColor:
+                            WARNA_KELAS[k.kelas] ??
+                            "var(--color-kebun-daun-muda)",
                         }}
                       />
                     </div>
@@ -616,7 +668,12 @@ export default function Home() {
               {health?.checkpoint_aktif &&
                 models.find((m) => m.nama === health.checkpoint_aktif) && (
                   <span className="text-kebun-daun">
-                    · {models.find((m) => m.nama === health.checkpoint_aktif)?.ukuran_mb} MB
+                    ·{" "}
+                    {
+                      models.find((m) => m.nama === health.checkpoint_aktif)
+                        ?.ukuran_mb
+                    }{" "}
+                    MB
                   </span>
                 )}
             </p>
@@ -635,8 +692,14 @@ export default function Home() {
                           : "bg-kebun-kabut text-kebun-arang hover:bg-kebun-tunas"
                       } disabled:cursor-default`}
                     >
-                      <span className="block break-all font-medium">{m.nama}</span>
-                      <span className={m.aktif ? "text-kebun-tunas" : "text-kebun-daun"}>
+                      <span className="block break-all font-medium">
+                        {m.nama}
+                      </span>
+                      <span
+                        className={
+                          m.aktif ? "text-kebun-tunas" : "text-kebun-daun"
+                        }
+                      >
                         {m.aktif ? "aktif" : `${m.ukuran_mb} MB`}
                       </span>
                     </button>
@@ -651,8 +714,8 @@ export default function Home() {
       <footer className="mt-8 flex flex-col gap-2 px-2 text-xs leading-relaxed text-kebun-daun sm:flex-row sm:items-start sm:justify-between">
         <p className="max-w-2xl">
           Model dilatih pada crop 224×224 dari tiga ortomosaik MOPAD. Kelas Daun
-          menguning dan Mati punya sangat sedikit sampel uji, jadi hasilnya tidak
-          stabil. Anggap sebagai indikasi, bukan diagnosis.
+          menguning dan Mati punya sangat sedikit sampel uji, jadi hasilnya
+          tidak stabil. Anggap sebagai indikasi, bukan diagnosis.
         </p>
         <p className="shrink-0">Kelompok 4 · Kecerdasan Buatan</p>
       </footer>
@@ -677,7 +740,9 @@ export default function Home() {
             </dd>
           </div>
           <div>
-            <dt className="font-medium text-kebun-arang">Hasil test (762 pohon)</dt>
+            <dt className="font-medium text-kebun-arang">
+              Hasil test (762 pohon)
+            </dt>
             <dd>
               Akurasi 0,9685 · F1 macro 0,8844 · F1 weighted 0,9692, dengan TTA
               flip horizontal (tanpa TTA: 0,9659 dan 0,8750). TTA hanya mengubah
@@ -687,9 +752,9 @@ export default function Home() {
           <div>
             <dt className="font-medium text-kebun-arang">Per kelas</dt>
             <dd>
-              Healthy F1 0,982 (n=627) · Smallish 0,924 (n=125) · Yellowish 0,632
-              (n=8) · Dead tidak terukur (n=2). Kesalahan tersering Healthy ↔
-              Smallish.
+              Healthy F1 0,982 (n=627) · Smallish 0,924 (n=125) · Yellowish
+              0,632 (n=8) · Dead tidak terukur (n=2). Kesalahan tersering
+              Healthy ↔ Smallish.
             </dd>
           </div>
           <div>
@@ -701,7 +766,9 @@ export default function Home() {
             </dd>
           </div>
           <div>
-            <dt className="font-medium text-kebun-arang">Input yang diharapkan</dt>
+            <dt className="font-medium text-kebun-arang">
+              Input yang diharapkan
+            </dt>
             <dd>
               Satu crop pohon hampir persegi, di-resize ke 224×224. Tile penuh
               berisi puluhan pohon akan hampir selalu diprediksi Healthy.

@@ -11,8 +11,16 @@ export const fraunces = localFont({
 /** Jost (OFL) untuk teks antarmuka. Geometris, angka sejajar rapi. */
 export const jost = localFont({
   src: [
-    { path: "./fonts/jost-var-latin.woff2", weight: "400 600", style: "normal" },
-    { path: "./fonts/jost-italic-var-latin.woff2", weight: "400 600", style: "italic" },
+    {
+      path: "./fonts/jost-var-latin.woff2",
+      weight: "400 600",
+      style: "normal",
+    },
+    {
+      path: "./fonts/jost-italic-var-latin.woff2",
+      weight: "400 600",
+      style: "italic",
+    },
   ],
   display: "swap",
   variable: "--font-jost",

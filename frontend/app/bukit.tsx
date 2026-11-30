@@ -5,7 +5,10 @@
  */
 export default function Bukit() {
   return (
-    <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0">
+    <div
+      aria-hidden
+      className="pointer-events-none absolute inset-x-0 bottom-0"
+    >
       <svg
         viewBox="0 0 1440 320"
         preserveAspectRatio="none"
