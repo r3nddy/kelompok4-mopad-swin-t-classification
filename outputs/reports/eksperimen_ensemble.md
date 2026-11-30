@@ -61,11 +61,17 @@ inisialisasi.
 | r6 | 0,7940 | 0,7940 | 0,0000 |
 | r7 | 0,7853 | 0,7749 | −0,0104 |
 
-Rata-rata +0,0144 dengan simpangan baku 0,033. Di test set, TTA memberi +0,0094
+Rata-rata +0,0144 dengan simpangan baku 0,034. Di test set, TTA memberi +0,0094
 (0,8750 → 0,8844). Jadi TTA adalah keuntungan **kecil dan tidak pasti**, bukan
 perbaikan besar. Ia dipertahankan karena (a) rata-rata positif, (b) dipilih dari
 validation sebelum test, dan (c) tidak menambah biaya latih. Laporan tidak boleh
 mengklaimnya lebih dari itu.
+
+Dekomposisi per kelas untuk seed 42 (dihitung ulang dari checkpoint) ada di
+`outputs/reports/eksperimen_tta.md`: **96% kenaikan macro-F1 berasal dari kelas
+Yellowish** (recall 5/8 → 8/8), sedangkan Healthy, Smallish, dan Dead hampir tidak
+berubah. Artinya keuntungan TTA pada seed 42 adalah tiga citra, bukan perbaikan
+yang menyebar.
 
 ## Keputusan
 

@@ -409,14 +409,14 @@ R5 (seluruh layer, weighted sampler, epoch 6).
 
 Prediksi memakai **test-time augmentation (TTA) flip horizontal**: softmax citra
 asli dirata-ratakan dengan softmax citra yang dicerminkan kiri-kanan. Varian TTA
-dipilih dari validation set: F1-macro 0,7793 tanpa TTA → 0,8329 dengan TTA
-sebagaimana diimplementasikan; flip vertikal saja 0,7913 dan gabungan keduanya
-0,8088. Angka 0,8329 adalah yang benar-benar dihasilkan `src/inference.py`
-(rata-rata softmax asli dan flip-H). TTA yang sama dipakai API sehingga angka
-laporan mencerminkan apa yang dilihat pengguna aplikasi.
-Keuntungan TTA tidak seragam antar-seed (lihat §10.4): +0,054 pada seed 42, 0,000
-pada seed 43, dan −0,010 pada seed 44, sehingga klaim keunggulan TTA harus dibaca
-sebagai keterbatasan, bukan bukti kuat.
+dipilih dari validation set sebelum test disentuh: F1-macro 0,7793 tanpa TTA →
+0,8329 dengan TTA sebagaimana diimplementasikan `src/inference.py` (flip vertikal
+saja 0,7913; gabungan keduanya 0,8088). TTA yang sama dipakai API, sehingga angka
+laporan mencerminkan yang dilihat pengguna aplikasi.
+
+Namun keuntungan TTA **tidak stabil antar-seed** dan pada test hanya mengubah
+2 dari 762 prediksi. Karena itu angka dengan dan tanpa TTA dilaporkan berdampingan
+(Tabel 5b), dan pembahasan lengkapnya ada di §10.4.
 
 **Tabel 5.** Metrik keseluruhan pada test set (762 sampel).
 
@@ -429,6 +429,21 @@ sebagai keterbatasan, bukan bukti kuat.
 | Precision weighted | 0,9702 |
 | Recall weighted | 0,9685 |
 | F1-weighted | 0,9692 |
+
+**Tabel 5b.** Sensitivitas TTA: validasi tiga seed dan test set.
+
+| Set | Tanpa TTA | Dengan TTA flip-H | Selisih |
+|---|---:|---:|---:|
+| Val, seed 42 | 0,7793 | 0,8329 | +0,0536 |
+| Val, seed 43 | 0,7940 | 0,7940 | 0,0000 |
+| Val, seed 44 | 0,7853 | 0,7749 | −0,0104 |
+| Val, rata-rata ± sd | 0,7862 ± 0,0074 | 0,8006 ± 0,0296 | +0,0144 ± 0,0343 |
+| Test (model final) | 0,8750 | 0,8844 | +0,0094 |
+
+Pada test, TTA hanya mengubah **2 dari 762** prediksi (736 → 738 benar). Rincian
+angka val ada di `outputs/reports/eksperimen_ensemble.md`; checkpoint seed 43/44
+tidak disimpan di repo (masing-masing ±106 MB), jadi angkanya tidak dapat dihitung
+ulang tanpa melatih ulang.
 
 **Tabel 6.** Performa per kelas pada test set.
 
@@ -513,7 +528,55 @@ antara R1 (akurasi 0,946, F1 0,459) dan R5 (akurasi 0,965, F1 0,779).
 
 ---
 
-## 10.4 Eksperimen Lanjutan: Varians Seed dan Resolusi Input
+### 10.4 Sensitivitas TTA dan Protokol Pemilihannya
+
+TTA flip horizontal dipilih dari validation set, **bukan** dari test. Namun
+pemilihan itu punya kelemahan yang perlu dinyatakan terbuka.
+
+**Angka yang mendasari pilihan.** Tanpa TTA, val macro-F1 seed 42 = 0,7793.
+Dengan TTA flip-H = 0,8329; flip vertikal saja 0,7913; gabungan keduanya 0,8088.
+Jadi TTA-H menang +0,0536 di seed 42. Kedua angka utama dihitung ulang dari
+checkpoint untuk laporan ini (`outputs/reports/eksperimen_tta.md`).
+
+**Dekomposisi per kelas — sumber keuntungannya.** Hampir seluruh kenaikan berasal
+dari kelas Yellowish, yang hanya punya 8 sampel di val:
+
+| Kelas | n | F1 tanpa TTA | F1 dengan TTA | Selisih | Andil ke macro-F1 |
+|---|---:|---:|---:|---:|---:|
+| Healthy | 627 | 0,9816 | 0,9824 | +0,0008 | +0,0002 |
+| Smallish | 125 | 0,9134 | 0,9206 | +0,0072 | +0,0018 |
+| Yellowish | 8 | 0,5556 | 0,7619 | +0,2063 | **+0,0516** |
+| Dead | 2 | 0,6667 | 0,6667 | 0,0000 | 0,0000 |
+
+Recall Yellowish naik dari 5/8 menjadi 8/8. Dibagi empat kelas, itu menyumbang
+**96% dari total kenaikan**. Artinya "TTA menaikkan macro-F1 +0,054" secara
+teknis benar, tetapi isinya adalah **tiga gambar menguning yang kebetulan menjadi
+benar**, bukan perbaikan yang menyebar ke semua kelas.
+
+**Kenapa angka itu rapuh.** Val hanya memuat **8 Yellowish dan 2 Dead**. Satu
+sampel Dead yang berubah prediksi menggeser F1 kelas Dead dari 1,0 ke 0,0, yaitu
+**0,25 poin macro-F1** — sekitar 34 kali simpangan baku antar-seed (0,0074). Satu
+sampel Yellowish menggeser sekitar 0,045. Jadi kenaikan +0,0536 pada seed 42
+setara dengan satu-dua sampel yang kebetulan cocok dengan TTA.
+
+**Bukti dari dua seed lain.** Pada konfigurasi identik, TTA memberi +0,0536
+(seed 42), 0,0000 (seed 43), dan −0,0104 (seed 44). Rata-rata +0,0144 dengan
+simpangan baku 0,0343 — lebih besar dari rata-ratanya. Di test, TTA hanya mengubah
+2 dari 762 prediksi (+0,0094). Kesimpulan jujur: **TTA dipertahankan karena
+(a) rata-ratanya positif, (b) dipilih sebelum test, dan (c) tidak menambah biaya,
+bukan karena terbukti unggul.**
+
+**Keputusan protokol.** TTA-H tetap dipakai untuk angka final dan API. Alternatif
+yang lebih konservatif — melaporkan tanpa TTA (0,8750) — juga sah dan sudah
+disediakan di Tabel 5b. Yang **tidak** boleh dilakukan adalah memilih varian TTA
+atau model berdasarkan test; itu tidak terjadi di sini (semua pilihan memakai val).
+
+**Keterbatasan bukti.** Checkpoint seed 43 dan 44 dihapus (masing-masing ±106 MB)
+sehingga angka val ketiga seed tidak dapat dihitung ulang tanpa melatih ulang
+konfigurasi R5 dengan seed tersebut (`--skema all --sampler --seed 43/44`).
+Angka seed 42 dapat dihitung ulang kapan saja karena `r5_sampler.pt` tersedia.
+
+### 10.5 Eksperimen Lanjutan: Varians Seed dan Resolusi Input
 
 Dua pertanyaan lanjutan diuji setelah evaluasi test set, memakai validation set
 saja.

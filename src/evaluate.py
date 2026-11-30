@@ -240,12 +240,15 @@ def simpan_laporan(nama: str, metrik: dict, per_kelas: list[dict], ckpt_info: di
     path_json = config.REPORTS_DIR / f"eval_{nama}.json"
     path_json.write_text(json.dumps(data, indent=2, ensure_ascii=False), encoding="utf-8")
 
+    split = ckpt_info.get("split", "test")
+    judul_split = "Test" if split == "test" else "Validasi"
     baris = [
-        f"# Evaluasi Test Set — {nama}",
+        f"# Evaluasi {judul_split} Set — {nama}",
         "",
         f"Checkpoint: `{ckpt_info['path']}`  ",
         f"Skema unfreeze: `{ckpt_info['skema']}` · epoch terbaik: {ckpt_info['epoch']} "
         f"(val F1 macro {ckpt_info['f1_macro_val']:.4f})  ",
+        f"Split: `{split}`  ",
         f"TTA: {'flip horizontal (rata-rata 2 pandangan)' if ckpt_info.get('tta') else 'tidak dipakai'}",
         "",
         "## Metrik keseluruhan (FR-23)",
@@ -259,11 +262,11 @@ def simpan_laporan(nama: str, metrik: dict, per_kelas: list[dict], ckpt_info: di
         f"| Precision weighted | {metrik['precision_weighted']:.4f} |",
         f"| Recall weighted | {metrik['recall_weighted']:.4f} |",
         f"| F1 weighted | {metrik['f1_weighted']:.4f} |",
-        f"| Jumlah sampel test | {metrik['jumlah_sampel']} |",
+        f"| Jumlah sampel {split} | {metrik['jumlah_sampel']} |",
         "",
         "## Per kelas (FR-24)",
         "",
-        "| Kelas | n test | Precision | Recall | F1 |",
+        f"| Kelas | n {split} | Precision | Recall | F1 |",
         "|---|---:|---:|---:|---:|",
     ]
     for r in per_kelas:
@@ -281,12 +284,21 @@ def simpan_laporan(nama: str, metrik: dict, per_kelas: list[dict], ckpt_info: di
         "  Yellowish) tidak tenggelam oleh Healthy yang menguasai data.",
         "- F1 weighted mengikuti proporsi sampel; selisih besar antara macro dan",
         "  weighted menandakan performa kelas minoritas jauh di bawah mayoritas.",
-        "- Kelas dengan `n test` kecil harus dibaca bersama n-nya; satu kesalahan",
+        "- Kelas dengan `n` kecil harus dibaca bersama n-nya; satu kesalahan",
         "  menggeser F1 secara besar.",
-        "- Hasil test dibaca sebagai laporan final. Model dipilih dari validation,",
-        "  tetapi test juga pernah dipakai untuk membandingkan run pembanding, jadi",
-        "  test tidak sepenuhnya netral.",
     ]
+
+    if split == "test":
+        baris += [
+            "- Hasil test dibaca sebagai laporan final. Model dipilih dari validation,",
+            "  tetapi test juga pernah dipakai untuk membandingkan run pembanding, jadi",
+            "  test tidak sepenuhnya netral.",
+        ]
+    else:
+        baris += [
+            "- Ini evaluasi **validation**, bukan test. Dipakai hanya untuk studi",
+            "  sensitivitas (mis. TTA) dan tidak boleh dipakai memilih model lagi.",
+        ]
 
     path_md = config.REPORTS_DIR / f"eval_{nama}.md"
     path_md.write_text("\n".join(baris), encoding="utf-8")
@@ -298,15 +310,23 @@ def evaluasi(
     nama: str | None = None,
     batch_size: int = config.BATCH_SIZE,
     tta: bool = False,
+    split: str = "test",
 ) -> dict:
-    """Mengevaluasi satu checkpoint pada test set dan menyimpan semua luaran.
+    """Mengevaluasi satu checkpoint pada satu split dan menyimpan semua luaran.
 
     ``tta=True`` memakai flip horizontal, sama persis dengan API, supaya angka
     laporan mencerminkan apa yang dilihat pengguna aplikasi.
 
+    ``split="test"`` adalah pemakaian normal. ``split="val"`` disediakan untuk
+    studi sensitivitas TTA; hasilnya **tidak** boleh dipakai memilih model, hanya
+    untuk melaporkan seberapa rapuh pilihan TTA.
+
     Mengembalikan:
         Dict berisi metrik keseluruhan dan per kelas.
     """
+    if split not in ("val", "test"):
+        raise ValueError(f'split harus "val" atau "test", bukan {split!r}')
+
     ckpt = muat_checkpoint(path_ckpt)
     nama = nama or path_ckpt.stem
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
@@ -315,12 +335,17 @@ def evaluasi(
     model.load_state_dict(ckpt["state_dict"])
     model.to(device)
 
-    loader_test = buat_dataloader("test", batch_size=batch_size)
+    loader_test = buat_dataloader(split, batch_size=batch_size)
     y_asli, y_pred = prediksi(model, loader_test, device, tta=tta)
 
     metrik = hitung_metrik(y_asli, y_pred)
     per_kelas = laporan_per_kelas(y_asli, y_pred)
-    path_cm = gambar_confusion(y_asli, y_pred, nama)
+    # Nama luaran val diberi awalan supaya tidak menimpa laporan test.
+    if split == "test" or nama.startswith("val_"):
+        nama_luaran = nama
+    else:
+        nama_luaran = f"val_{nama}"
+    path_cm = gambar_confusion(y_asli, y_pred, nama_luaran)
     path_kurva = gambar_kurva(nama)
 
     info_ckpt = {
@@ -329,10 +354,11 @@ def evaluasi(
         "epoch": ckpt.get("config", {}).get("epoch", -1),
         "f1_macro_val": ckpt.get("metrik_val", {}).get("f1_macro", float("nan")),
         "tta": tta,
+        "split": split,
     }
-    path_json, path_md = simpan_laporan(nama, metrik, per_kelas, info_ckpt)
+    path_json, path_md = simpan_laporan(nama_luaran, metrik, per_kelas, info_ckpt)
 
-    print(f"\nEvaluasi test set — {nama}{' (TTA flip horizontal)' if tta else ''}")
+    print(f"\nEvaluasi {split} set — {nama_luaran}{' (TTA flip horizontal)' if tta else ''}")
     print(f"  akurasi     {metrik['akurasi']:.4f}")
     print(f"  F1 macro    {metrik['f1_macro']:.4f}")
     print(f"  F1 weighted {metrik['f1_weighted']:.4f}")
@@ -343,8 +369,8 @@ def evaluasi(
     for path in filter(None, (path_json, path_md, path_cm, path_kurva)):
         print(f"  {path.relative_to(config.ROOT)}")
 
-    # Pemeriksaan ringan: jumlah prediksi harus sama dengan jumlah sampel test.
-    assert len(y_pred) == len(loader_test.dataset), "jumlah prediksi tidak cocok dengan isi test set"
+    # Pemeriksaan ringan: jumlah prediksi harus sama dengan jumlah sampel split.
+    assert len(y_pred) == len(loader_test.dataset), "jumlah prediksi tidak cocok dengan isi split"
     return {"metrik": metrik, "per_kelas": per_kelas}
 
 
@@ -354,8 +380,14 @@ def main() -> None:
     parser.add_argument("--nama", default=None, help="Nama luaran (default: nama file checkpoint).")
     parser.add_argument("--batch-size", type=int, default=config.BATCH_SIZE)
     parser.add_argument("--tta", action="store_true", help="Rata-ratakan flip horizontal (sama dengan API).")
+    parser.add_argument(
+        "--split",
+        choices=("val", "test"),
+        default="test",
+        help="Split evaluasi. Test untuk angka final; val untuk studi sensitivitas TTA.",
+    )
     args = parser.parse_args()
-    evaluasi(args.ckpt, args.nama, args.batch_size, tta=args.tta)
+    evaluasi(args.ckpt, args.nama, args.batch_size, tta=args.tta, split=args.split)
 
 
 if __name__ == "__main__":

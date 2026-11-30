@@ -31,7 +31,7 @@ setelah ada bukti di `git log` / file** (path:baris, nama commit, atau run
 | B9 | Dokumentasi optimizer/scheduler/WD/epoch + LR head vs backbone di laporan | SEBAGIAN | Lengkap + justifikasi |
 | B13 | Slide presentasi; laporan `.docx` sesuai format (Cambria 12, spasi 1,5, A4, cover, maks 20 hlm) | BELUM | Selesai |
 | C | Ketidakcocokan angka (R4 acc val, TTA 0,8240 vs 0,8329) | SELESAI (2026-11-30) | Satu angka kanonik |
-| K1 | Pemilihan TTA flip-H berdasarkan val yang noise (σ 0,0074) | Terbuka — studi sensitivitas ditunda ke Tahap 3 | Dilaporkan jujur / protokol ditegaskan |
+| K1 | Pemilihan TTA flip-H berdasarkan val yang noise (σ 0,0074) | SELESAI (2026-11-30) | Dilaporkan jujur / protokol ditegaskan |
 | K2 | Klaim "test dipakai sekali" vs 6 evaluasi test di `outputs/reports/` | SELESAI (2026-11-30) | Dilaporkan sebagai keterbatasan |
 | N1 | Klaim Dead "tidak terukur" konsisten di README/laporan/notebook | SELESAI | — |
 | N2 | Kode dan komentar berbahasa Indonesia, docstring gaya `src/` | SELESAI | — |
@@ -294,11 +294,18 @@ Bukti: commit lokal 2026-11-30 (belum di-commit saat dokumen ini ditulis; lihat 
 rentang di laporan, dan tulis justifikasi eksplisit bila tetap memakai TTA-H.
 Jangan mengubah interpretasi setelah melihat test.
 
-- [ ] Paragraf justifikasi/studi sensitivitas TTA ada di `LAPORAN.md` §9.
-      **Status 2026-11-30:** sebagian. §9 kini menyebut TTA tidak seragam antar-seed
-      (+0,054 / 0,000 / −0,010) dan angka kanonik 0,8329, tetapi studi sensitivitas
-      (evaluasi val ketiga seed dengan/tanpa TTA dalam satu tabel) belum dijalankan
-      → dikerjakan di Tahap 3.
+- [x] Paragraf justifikasi/studi sensitivitas TTA ada di `LAPORAN.md` §9.
+      **Selesai 2026-11-30.** `outputs/reports/eksperimen_tta.md` baru berisi:
+      - angka val seed 42 **dihitung ulang** dari checkpoint (0,7793 tanpa TTA,
+        0,8329 dengan TTA; test 0,8750 vs 0,8844) — cocok persis dengan laporan;
+      - dekomposisi per kelas: **96% kenaikan (+0,0516 dari +0,0536) berasal dari
+        kelas Yellowish** (recall 5/8 → 8/8). Healthy +0,0002, Smallish +0,0018,
+        Dead 0,0000;
+      - tabel tiga seed (+0,0536 / 0,0000 / −0,0104; rata-rata +0,0144 ± 0,0343);
+      - peringatan bahwa checkpoint = epoch 6 yang dipilih dari val yang sama,
+        jadi 0,7793/0,8329 sedikit optimistis.
+      Laporan: Tabel 5b di §9 + §10.4 (dekomposisi, justifikasi, keputusan).
+      Kode: `src/evaluate.py` dapat `--split {val,test}` untuk reproduksi.
 
 ### K2. Test dipakai lebih dari sekali
 
@@ -336,3 +343,4 @@ permintaan tim; pemilihan tetap di val).
 | 2026-11-30 | Dokumen dibuat dari audit read-only (A1–A6 BELUM, B9 SEBAGIAN, B13 BELUM, K1/K2 terbuka, C 2 ketidakcocokan) | Audit |
 | 2026-11-30 | Tahap 1 dikerjakan: C selesai (R4 0,9593→0,9659; TTA 0,8240→0,8329 di `LAPORAN.md`, `src/inference.py`, notebook 03); K2 selesai (klaim "sekali" diganti di 10 berkas). Belum di-commit. | Asisten |
 | 2026-11-30 | Tahap 2 dikerjakan: A1, A2, A5 (kode), A6 selesai. Ablasi (A3/A4) dan run decoupled belum dijalankan. Smoke test: preset/total transform OK, `latih_decoupled` 1 epoch OK. | Asisten |
+| 2026-11-30 | Tahap 3 dikerjakan: K1 selesai. Angka val TTA dihitung ulang dari checkpoint, dekomposisi per kelas dibuat (96% kenaikan dari 3 citra Yellowish), `src/evaluate.py` dapat `--split val`. | Asisten |
