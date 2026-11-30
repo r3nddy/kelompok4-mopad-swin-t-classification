@@ -8,7 +8,7 @@
 
 <p align="center">
   <a href="https://colab.research.google.com/github/r3nddy/kelompok4-mopad-swin-t-classification/blob/main/notebooks/00_alur_lengkap_colab.ipynb">
-    <img src="https://colab.research.google.com/assets/colab-badge.svg" alt="Buka di Google Colab" width="468" height="80" title="Jalankan seluruh pipeline di Google Colab">
+    <img src="https://colab.research.google.com/assets/colab-badge.svg" alt="Buka di Google Colab" height="40" title="Jalankan seluruh pipeline di Google Colab">
   </a>
 </p>
 
@@ -17,14 +17,28 @@
 </h3>
 
 <p align="center">
-  Tanpa install · GPU gratis · dataset diunduh otomatis · ±50–65 menit
+  Tanpa install · GPU gratis · dataset diunduh otomatis · ±50–65 menit (tanpa ablasi)
 </p>
+
+<p align="center">
+  Notebook yang dibuka: <code>notebooks/00_alur_lengkap_colab.ipynb</code> · runtime <b>T4 GPU</b>
+  (kernel Python 3, accelerator GPU tertanam di metadata) · branch <code>main</code>
+</p>
+
+> 🔁 **Tombol di atas selalu mengambil versi terbaru dari `main`.** Jika notebook gagal
+> mengimpor `preset_augmentasi`, `latih_decoupled`, atau argumen `split=` pada
+> `src/evaluate.py`, berarti perubahan terbaru belum di-`push` ke `main` — cek
+> `git status --short --branch` (harus menampilkan `main...origin/main` tanpa `ahead`).
 
 | Hasil akhir (test set, 762 pohon) | Nilai |
 |---|---:|
 | Akurasi | **0,9685** |
 | F1 macro | **0,8844** |
 | F1 weighted | 0,9692 |
+| Tanpa TTA | akurasi 0,9659 · F1 macro 0,8750 |
+
+> Angka final memakai TTA flip horizontal. TTA hanya mengubah **2 dari 762** prediksi;
+> keuntungannya tidak stabil antar-seed (lihat [Hasil](#-hasil)).
 
 ---
 
@@ -35,7 +49,7 @@ README ini ditulis agar bisa diikuti tanpa latar belakang deep learning. Mulai d
 1. Baca [Kamus singkat](#-kamus-singkat-istilah) (2 menit).
 2. Lihat [Apa yang sebenarnya dilakukan](#-apa-yang-sebenarnya-dilakukan) — cukup satu gambar pohon masuk, satu kelas keluar.
 3. Pilih cara menjalankan:
-   - **Paling mudah (tanpa install apa pun):** klik tombol **Open in Colab** di paling atas halaman → `Runtime > Change runtime type > T4 GPU` → `Runtime > Run all`. Selesai dalam ±50–65 menit.
+   - **Paling mudah (tanpa install apa pun):** klik tombol **Open in Colab** di paling atas halaman → `Runtime > Change runtime type > T4 GPU` → `Runtime > Run all`. Selesai dalam ±50–65 menit (90–105 menit bila ablasi Bagian 10b dijalankan).
    - **Di laptop sendiri:** lihat bagian [Cara menjalankan](#-cara-menjalankan), sub-bagian B.
 4. Kalau bingung dengan istilah di kode, cek [Struktur repo](#-struktur-repo) dan [peta modul](#-peta-modul-src).
 
@@ -97,7 +111,9 @@ yang dipakai adalah anotasi bounding box yang sudah tersedia di dataset MOPAD.
 | **Checkpoint** | File `.pt` berisi bobot model + konfigurasi pada epoch terbaik | `outputs/models/r5_sampler.pt` |
 | **macro-F1** | F1 dihitung per kelas lalu dirata-ratakan dengan bobot sama | Metrik utama, karena akurasi menipu pada data timpang |
 | **Confusion matrix** | Tabel prediksi vs kenyataan | Memperlihatkan kelas mana yang sering tertukar |
-| **TTA** | Tes beberapa versi gambar (mis. dicerminkan) lalu hasilnya dirata-ratakan | Menaikkan F1 macro validation |
+| **TTA** | Tes beberapa versi gambar (mis. dicerminkan) lalu hasilnya dirata-ratakan | Menaikkan F1 macro validation, tetapi keuntungannya kecil dan tidak stabil antar-seed |
+| **Ablasi** | Mengubah satu komponen saja (mis. preset augmentasi) sambil menahan sisanya | Cara membuktikan komponen mana yang benar-benar berpengaruh |
+| **Decoupled** | Latih model penuh, lalu bekukan backbone dan latih ulang head pada subset seimbang | Diuji, hasilnya negatif karena subset hanya 24 sampel |
 
 ---
 
@@ -179,6 +195,45 @@ sehingga metrik utama adalah **macro-F1**.
 > sulitnya kelas langka. Healthy ↔ Smallish adalah kesalahan paling sering — masuk akal,
 > karena keduanya dibedakan terutama oleh ukuran tajuk.
 
+### Ablasi augmentasi (validation, 3 seed)
+
+| Preset | F1 macro val (rata-rata ± sd) | Catatan |
+|---|---:|---|
+| `tanpa` | 0,7355 (1 seed) | jelas lebih buruk di Healthy, Smallish, dan Yellowish |
+| `sedang` (R1–R7) | 0,7862 ± 0,0074 | baseline |
+| `kuat` | **0,8350 ± 0,0305** | ≥ baseline di ketiga seed |
+| `sedang` + jitter p=0,3 | 0,8050 ± 0,0230 | seed 44 hanya +0,0148 (di ambang noise) |
+
+`kuat` lebih baik dari baseline di **ketiga seed** (0,8155 / 0,8701 / 0,8193 vs
+0,7793 / 0,7940 / 0,7853), tetapi kenaikan per kelas bergerak acak karena Yellowish
+hanya 8 dan Dead 2 sampel. **Model final tetap R5 (`sedang`)**; `kuat` direkomendasikan
+untuk eksperimen berikutnya. Rincian: [`outputs/reports/eksperimen_aug.md`](outputs/reports/eksperimen_aug.md).
+
+### Tahap decoupled (hasil negatif)
+
+Backbone dibekukan, head dilatih ulang pada subset seimbang 6 pohon/kelas (24 sampel):
+
+| Run | F1 macro val | Healthy | Smallish | Yellowish | Dead |
+|---|---:|---:|---:|---:|---:|
+| `r5_sampler` | 0,7793 | 0,9816 | 0,9134 | 0,5556 | 0,6667 |
+| `r_decoupled` | 0,7793 | 0,9816 | 0,9134 | 0,5556 | 0,6667 |
+
+Identik sampai empat desimal. Loss latih turun tetapi loss validasi datar: head hanya
+menghafal 24 sampel. Penyebabnya batas data (Dead hanya 6 pohon latih), bukan implementasi.
+Rincian: [`outputs/reports/eksperimen_decoupled.md`](outputs/reports/eksperimen_decoupled.md).
+
+### Sensitivitas TTA
+
+| Set | Tanpa TTA | Dengan TTA | Selisih |
+|---|---:|---:|---:|
+| Val seed 42 | 0,7793 | 0,8329 | +0,0536 |
+| Val seed 43 | 0,7940 | 0,7940 | 0,0000 |
+| Val seed 44 | 0,7853 | 0,7749 | −0,0104 |
+| Test | 0,8750 | 0,8844 | +0,0094 |
+
+Pada seed 42, **96% kenaikan berasal dari kelas Yellowish** (recall 5/8 → 8/8). Rincian:
+[`outputs/reports/eksperimen_tta.md`](outputs/reports/eksperimen_tta.md).
+
 Laporan lengkap: [`outputs/reports/eval_final.md`](outputs/reports/eval_final.md) ·
 [`outputs/reports/eksperimen_perbandingan.md`](outputs/reports/eksperimen_perbandingan.md) ·
 [`laporan/LAPORAN.md`](laporan/LAPORAN.md)
@@ -197,8 +252,9 @@ Laporan lengkap: [`outputs/reports/eval_final.md`](outputs/reports/eval_final.md
    hasil tetap ada sebagai zip di `/content`.
 
 ⏱ Perkiraan: unduh ±10 menit + audit/crop/EDA ±5 menit + latih 5 run ±39 menit ≈ **50–65 menit**.
-Sesi Colab gratis bisa terputus; jika terjadi, buka ulang dan Run all — run yang sudah selesai dilewati
-(dataset harus diunduh lagi karena `/content` hilang).
+Bagian 10b (ablasi augmentasi) menambah 5 run ≈ **38 menit**; set `JALANKAN_ABLASI = False`
+untuk melewatinya. Sesi Colab gratis bisa terputus; jika terjadi, buka ulang dan Run all —
+run yang sudah selesai dilewati (dataset harus diunduh lagi karena `/content` hilang).
 
 ### B. Di laptop sendiri
 
@@ -233,12 +289,20 @@ uv run python -m src.ensemble --ckpt outputs/models/r5_sampler.pt outputs/models
 
 # ablasi augmentasi (lihat notebooks/00 Bagian 10b)
 uv run python -m src.train --skema all --sampler --aug tanpa  --nama r_aug_tanpa
+uv run python -m src.train --skema all --sampler --aug sedang --nama r_aug_sedang
 uv run python -m src.train --skema all --sampler --aug kuat   --nama r_aug_kuat
 uv run python -m src.train --skema all --sampler --aug sedang --jitter tanpa  --nama r_jit_tanpa
 uv run python -m src.train --skema all --sampler --aug sedang --jitter ringan --nama r_jit_ringan
 
+# ulang dua kandidat teratas dengan seed lain
+uv run python -m src.train --skema all --sampler --aug kuat --seed 43 --nama r_aug_kuat_s43
+
 # tahap decoupled: backbone beku, head dilatih ulang pada subset seimbang
 uv run python -m src.train --decoupled-dari outputs/models/r5_sampler.pt --nama r_decoupled
+
+# evaluasi di validation (untuk studi sensitivitas TTA / ablasi)
+uv run python -m src.evaluate --ckpt outputs/models/r5_sampler.pt --nama val_tanpa_tta --split val
+uv run python -m src.evaluate --ckpt outputs/models/r5_sampler.pt --nama val_tta_h --split val --tta
 ```
 
 Dataset harus ada di `dataset/raw/MOPAD/` (`train2017/`, `val2017/`, `annotations/`).
@@ -247,6 +311,7 @@ Unduhan otomatisnya dilakukan notebook Colab; di laptop, ambil folder yang sama 
 
 > ℹ️ Checkpoint pembanding (`r1`–`r4`, `r6`, `r7`) tidak disimpan di repo (masing-masing ±106 MB).
 > `*.pt` di-ignore Git; hanya model final yang dipakai API dan Colab.
+> Checkpoint ablasi (`r_aug_*`, `r_jit_*`, `r_decoupled*`) juga hanya ada di mesin lokal.
 
 ---
 
@@ -279,21 +344,23 @@ Dokumentasi interaktif API: <http://127.0.0.1:8000/docs>
 │   ├── split.py         # split per pohon unik (anti-leakage)
 │   ├── preprocess.py    # crop RoI + resize 224
 │   ├── eda.py           # grafik & tabel EDA
-│   ├── dataset.py       # Dataset, transformasi, augmentasi, DataLoader, sampler
+│   ├── dataset.py       # Dataset, transformasi, 3 preset augmentasi, DataLoader, sampler
 │   ├── model.py         # Swin-T pretrained + head 4 kelas + skema freeze
-│   ├── train.py         # loop latih, early stop, checkpoint
-│   ├── evaluate.py      # metrik, confusion matrix, laporan per kelas
+│   ├── train.py         # loop latih, early stop, checkpoint, tahap decoupled
+│   ├── evaluate.py      # metrik, confusion matrix, laporan per kelas, --split val/test
 │   ├── inference.py     # prediksi TTA (dipakai evaluasi & API)
 │   └── ensemble.py      # rata-rata softmax antar-seed (eksperimen, tidak dipakai)
 ├── notebooks/           # tipis: memanggil src/, semua sudah dieksekusi
-│   ├── 00_alur_lengkap_colab.ipynb  # pipeline penuh dari nol (Colab/T4)
+│   ├── 00_alur_lengkap_colab.ipynb  # pipeline penuh dari nol (Colab/T4), termasuk Bagian 10b
 │   ├── 01_audit_split_eda.ipynb     # audit -> split -> crop -> EDA
 │   ├── 02_pelatihan.ipynb           # 5 eksperimen + kurva + justifikasi
 │   └── 03_evaluasi.ipynb            # test set, confusion matrix, diskusi
 ├── backend/             # API FastAPI (POST /api/predict)
 ├── frontend/            # UI Next.js (unggah + potong crop + hasil)
 ├── docs/PRD.md          # spesifikasi kebutuhan
-├── laporan/LAPORAN.md   # laporan proyek
+├── laporan/
+│   ├── LAPORAN.md       # laporan proyek
+│   └── SLIDE.md         # slide presentasi 15 menit + tanya jawab
 ├── outputs/
 │   ├── models/          # checkpoint (.pt, tidak di-commit)
 │   ├── reports/         # metrik, JSON, CSV riwayat per run
@@ -308,10 +375,12 @@ Dokumentasi interaktif API: <http://127.0.0.1:8000/docs>
 |---|---|
 | Kenapa split per pohon, bukan per gambar | `src/split.py` (docstring) |
 | Bagaimana crop + padding dihitung | `src/preprocess.py` |
-| Operasi augmentasi yang dipakai | `src/dataset.py` (`transform_train`, `transform_eval`) |
+| Operasi augmentasi yang dipakai | `src/dataset.py` (`preset_augmentasi`, `transform_train`, `transform_eval`) |
 | Skema freeze/unfreeze | `src/model.py` (`_atur_pembekuan`) |
 | Urutan langkah latih & kapan checkpoint disimpan | `src/train.py` (`latih_satu_epoch`, `latih`) |
+| Tahap decoupled | `src/train.py` (`subset_seimbang`, `latih_decoupled`) |
 | Arti macro/weighted F1 | `src/evaluate.py` (`hitung_metrik`) |
+| Evaluasi validation vs test | `src/evaluate.py` (`evaluasi(..., split=)`) |
 | TTA & mapping indeks → kelas | `src/inference.py` (`prediksi_tta`) |
 
 ---
@@ -374,21 +443,32 @@ pola confusion matrix (Healthy ↔ Smallish terbanyak) dan urutan peringkat run.
 
 ## 🔁 Reproducibility
 
-- **Seed:** 42 untuk split, pelatihan, dan split data (Python, NumPy, PyTorch).
+- **Seed:** 42 untuk split dan pelatihan (Python, NumPy, PyTorch, CUDA).
+  Ablasi `kuat` dan `jit_ringan` diulang dengan seed 43 dan 44.
 - **Versi:** dikunci `pyproject.toml` + `uv.lock` (torch 2.11.0+cu128 saat pengujian).
 - **Split:** manifest disimpan di `outputs/splits/` sehingga bisa diperiksa (`python -m src.split --cek`).
+  Terverifikasi: 5.077 pohon, 0 `pohon_id` lintas split, 0 crop MD5 identik lintas split.
 - **Riwayat latih:** `outputs/reports/hist_*.csv` dan `run_*.json` per run.
+  `run_*.json` mencatat `aug`, `jitter`, `seed`, dan `epoch_terbaik`.
 
 ---
 
 ## ⚠️ Keterbatasan yang perlu diketahui
 
 1. **4 kelas, bukan 5** — Mismanaged tidak ada di rilis data (lihat bagian Dataset).
+   Butir rubrik "head 5 kelas" karenanya tidak terpenuhi; perlu keputusan dosen.
 2. **Kelas langka tidak akurat diukur** — Yellowish hanya 8 dan Dead 2 sampel di test set.
+   Satu sampel Dead menggeser F1 macro sekitar 0,25.
 3. **Hanya tiga ortomosaik** — generalisasi ke kebun/kamera lain belum diuji.
 4. **Tumpang tindih piksel antar split** — split per pohon mencegah satu pohon masuk dua split,
-   tetapi crop pohon berbeda berbagi sebagian piksel (median 20,9% luas crop). Ini sifat dataset.
-5. **Hanya crop satu pohon** — model tidak dirancang menerima tile penuh.
+   tetapi crop pohon berbeda berbagi sebagian piksel. Terukur: **77% crop test berasal dari
+   tile yang juga dipakai train**; overlap dengan crop train terdekat median 20,4%, maks 47,1%.
+   Ini sifat dataset, tetapi membuat angka test optimistis.
+5. **Test set dipakai lebih dari sekali** — 4 run pembanding + R5 tanpa TTA + final TTA
+   (6 evaluasi). Pemilihan model tetap di validation, tetapi test tidak sepenuhnya netral.
+6. **Hanya crop satu pohon** — model tidak dirancang menerima tile penuh.
+7. **Belum bit-reproducible** — `cudnn.deterministic` tidak diset; GPU berbeda bisa
+   menggeser angka orde 0,005–0,01.
 
 ---
 
@@ -405,10 +485,13 @@ pola confusion matrix (Healthy ↔ Smallish terbanyak) dan urutan peringkat run.
 
 | Dokumen | Isi |
 |---|---|
-| [`laporan/LAPORAN.md`](laporan/LAPORAN.md) | Laporan proyek lengkap |
+| [`laporan/LAPORAN.md`](laporan/LAPORAN.md) | Laporan proyek lengkap (termasuk §8.4 ablasi, §8.5 decoupled, §10.4 TTA) |
 | [`laporan/SLIDE.md`](laporan/SLIDE.md) | Slide presentasi 15 menit + bahan tanya jawab |
 | [`docs/PRD.md`](docs/PRD.md) | Spesifikasi kebutuhan (FR/NFR) |
 | [`outputs/reports/`](outputs/reports) | Semua metrik, riwayat latih, tabel eksperimen |
+| [`outputs/reports/eksperimen_aug.md`](outputs/reports/eksperimen_aug.md) | Ablasi augmentasi + jitter (3 seed) |
+| [`outputs/reports/eksperimen_decoupled.md`](outputs/reports/eksperimen_decoupled.md) | Tahap decoupled (hasil negatif) |
+| [`outputs/reports/eksperimen_tta.md`](outputs/reports/eksperimen_tta.md) | Sensitivitas TTA + dekomposisi per kelas |
 | [`backend/README.md`](backend/README.md) | Detail API |
 
 Luaran tugas: laporan (maks. 20 halaman isi, Cambria 12, spasi 1,5, A4), kode program
