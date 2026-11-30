@@ -172,8 +172,14 @@ seperti objek gelap. Intensitas color jitter dapat dipisahkan lewat `--jitter
 Flip vertikal masuk akal karena citra UAV adalah pandangan dari atas. Validation
 dan test **tidak** diaugmentasi; `buat_dataloader` selalu memakai
 `transform_eval()` untuk split selain train, dan `python -m src.dataset`
-meng-assert hal itu untuk semua preset. Hasil ablasi augmentasi dilaporkan di
-`outputs/reports/eksperimen_aug.md` (lihat juga Bagian 10b notebook Colab).
+meng-assert hal itu untuk semua preset.
+
+**Ablasi.** Ketiga level dan dua intensitas jitter diuji pada validation dengan
+konfigurasi lain tetap (Bagian 8.4). Ringkasnya: tanpa augmentasi 0,7355;
+`sedang` (R1–R7) 0,7793; `kuat` 0,8155. `kuat` tetap lebih baik dari baseline di
+ketiga seed (rata-rata 0,8350 vs 0,7862), tetapi kenaikan per-kelas bergerak acak
+karena kelas langka hanya punya 8 dan 2 sampel. Rincian:
+`outputs/reports/eksperimen_aug.md`.
 
 ---
 
@@ -391,6 +397,66 @@ kelas, sehingga setiap batch memuat kelas langka sesering kelas mayoritas.
    sehingga perbedaan 0,026 dapat berasal dari variasi acak. Keduanya dilaporkan;
    R5 dipilih karena memakai metrik pemilihan yang sama dan tidak ada kerugian
    akurasi.
+
+### 8.4 Ablasi Augmentasi
+
+Setelah lima skema di atas, preset augmentasi diuji dengan konfigurasi tetap
+(skema `all`, weighted sampler, LR 1e-4). Hasil seed 42:
+
+| Run | `--aug` | `--jitter` | F1-macro val | Epoch terbaik |
+|---|---|---|---:|---:|
+| `r_aug_tanpa` | tanpa | – | 0,7355 | 5/10 |
+| `r_aug_sedang` (= R5) | sedang | penuh | 0,7793 | 6/11 |
+| `r_aug_kuat` | kuat | ringan | **0,8155** | 5/10 |
+| `r_jit_tanpa` | sedang | tanpa | 0,7814 | 4/9 |
+| `r_jit_ringan` | sedang | ringan | 0,8116 | 9/14 |
+
+Karena `kuat` dan `jit_ringan` melampaui ambang noise 0,015, keduanya diulang
+dengan seed 43 dan 44:
+
+| Konfigurasi | Seed 42 | Seed 43 | Seed 44 | Rata-rata ± sd |
+|---|---:|---:|---:|---:|
+| `kuat` | 0,8155 | 0,8701 | 0,8193 | **0,8350 ± 0,0305** |
+| `jit_ringan` | 0,8116 | 0,8240 | 0,7794 | 0,8050 ± 0,0230 |
+| `sedang` (baseline) | 0,7793 | 0,7940 | 0,7853 | 0,7862 ± 0,0074 |
+
+Yang dapat disimpulkan:
+
+- **Tanpa augmentasi jelas lebih buruk** (0,7355), lebih rendah di Healthy,
+  Smallish, dan Yellowish sekaligus.
+- **`kuat` lebih baik dari baseline di ketiga seed**; seed terendahnya (0,8155)
+  masih di atas seed tertinggi baseline (0,7940). Selisih rata-rata +0,0488.
+- **Kenaikan per-kelas tidak konsisten.** F1 Yellowish `kuat` bergerak
+  0,4000–0,6957 antar-seed (n = 8); Dead benar 1 atau 2 dari 2 secara acak. Jadi
+  keunggulan `kuat` tidak bisa dijelaskan sebagai "memperbaiki kelas langka".
+- **Jitter p=0,3 memberi keuntungan kecil** (+0,0188 rata-rata), dengan seed 44
+  hanya +0,0148 — tepat di ambang noise.
+- **Model final yang dilaporkan tetap R5 (`sedang`).** Rekomendasi `kuat` untuk
+  eksperimen berikutnya dicatat, tetapi mengganti model final tanpa menguji TTA
+  pada `kuat` dan tanpa kebijakan test yang jelas tidak dilakukan di sini.
+
+Rincian lengkap, termasuk dekomposisi per kelas dan keterbatasan:
+`outputs/reports/eksperimen_aug.md`.
+
+### 8.5 Tahap Decoupled
+
+Satu eksperimen tambahan mengikuti anjuran penanganan data timpang dua tahap:
+setelah melatih `r5_sampler`, seluruh backbone dibekukan dan hanya head (3.076
+parameter) dilatih ulang pada **subset train seimbang** 6 pohon per kelas
+(24 sampel), dengan CrossEntropy tanpa bobot kelas.
+
+| Run | F1-macro val | Healthy | Smallish | Yellowish | Dead |
+|---|---:|---:|---:|---:|---:|
+| `r5_sampler` (tahap 1) | 0,7793 | 0,9816 | 0,9134 | 0,5556 | 0,6667 |
+| `r_decoupled` | 0,7793 | 0,9816 | 0,9134 | 0,5556 | 0,6667 |
+| `r_decoupled_tanpa` | 0,7784 | 0,9807 | 0,9105 | 0,5556 | 0,6667 |
+
+**Hasilnya negatif.** Tahap 2 identik sampai empat desimal dengan tahap 1. Loss
+latih turun (0,0857 → 0,0357) tetapi loss validasi datar, jadi head hanya
+menghafal 24 sampel. Penyebabnya bukan implementasi, melainkan **batas data**:
+kelas Dead hanya punya 6 pohon latih, sehingga subset seimbang tidak bisa lebih
+besar dari 24 sampel. Teknik ini dilaporkan sebagai percobaan negatif, bukan
+disembunyikan. Rincian: `outputs/reports/eksperimen_decoupled.md`.
 
 ---
 

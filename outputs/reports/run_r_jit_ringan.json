@@ -1,0 +1,21 @@
+{
+  "nama_run": "r_jit_ringan",
+  "skema": "all",
+  "learning_rate": 0.0001,
+  "batch_size": 32,
+  "weight_decay": 0.05,
+  "weighted_loss": false,
+  "sampler": true,
+  "seed": 42,
+  "aug": "sedang",
+  "jitter": "ringan",
+  "epoch_maks": 20,
+  "epoch_dijalankan": 14,
+  "epoch_terbaik": 9,
+  "f1_macro_val_terbaik": 0.8116,
+  "acc_val_terbaik": 0.9672,
+  "parameter_dilatih": 27522430,
+  "persen_parameter_dilatih": 100.0,
+  "waktu_detik": 483.6,
+  "checkpoint": "outputs\\models\\r_jit_ringan.pt"
+}

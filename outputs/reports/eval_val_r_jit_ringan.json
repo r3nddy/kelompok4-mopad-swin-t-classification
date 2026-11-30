@@ -1,0 +1,51 @@
+{
+  "nama": "val_r_jit_ringan",
+  "checkpoint": {
+    "path": "outputs\\models\\r_jit_ringan.pt",
+    "skema": "all",
+    "epoch": 9,
+    "f1_macro_val": 0.8115887043433526,
+    "tta": false,
+    "split": "val"
+  },
+  "metrik": {
+    "jumlah_sampel": 762,
+    "akurasi": 0.9606,
+    "precision_macro": 0.8578,
+    "recall_macro": 0.823,
+    "f1_macro": 0.8116,
+    "precision_weighted": 0.9653,
+    "recall_weighted": 0.9606,
+    "f1_weighted": 0.9619
+  },
+  "per_kelas": [
+    {
+      "kelas": "Healthy",
+      "precision": 0.9918,
+      "recall": 0.9649,
+      "f1": 0.9782,
+      "n_test": 627
+    },
+    {
+      "kelas": "Smallish",
+      "precision": 0.8561,
+      "recall": 0.952,
+      "f1": 0.9015,
+      "n_test": 125
+    },
+    {
+      "kelas": "Yellowish",
+      "precision": 0.5833,
+      "recall": 0.875,
+      "f1": 0.7,
+      "n_test": 8
+    },
+    {
+      "kelas": "Dead",
+      "precision": 1.0,
+      "recall": 0.5,
+      "f1": 0.6667,
+      "n_test": 2
+    }
+  ]
+}

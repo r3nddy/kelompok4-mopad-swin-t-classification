@@ -1,0 +1,21 @@
+{
+  "nama_run": "r_jit_ringan_s43",
+  "skema": "all",
+  "learning_rate": 0.0001,
+  "batch_size": 32,
+  "weight_decay": 0.05,
+  "weighted_loss": false,
+  "sampler": true,
+  "seed": 43,
+  "aug": "sedang",
+  "jitter": "ringan",
+  "epoch_maks": 20,
+  "epoch_dijalankan": 12,
+  "epoch_terbaik": 7,
+  "f1_macro_val_terbaik": 0.824,
+  "acc_val_terbaik": 0.9738,
+  "parameter_dilatih": 27522430,
+  "persen_parameter_dilatih": 100.0,
+  "waktu_detik": 383.1,
+  "checkpoint": "outputs\\models\\r_jit_ringan_s43.pt"
+}

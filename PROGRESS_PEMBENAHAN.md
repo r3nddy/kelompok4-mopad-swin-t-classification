@@ -23,9 +23,9 @@ setelah ada bukti di `git log` / file** (path:baris, nama commit, atau run
 |---|---|---|---|
 | A1 | Preset augmentasi `tanpa` / `sedang` / `kuat` di `src/dataset.py` | SELESAI (2026-11-30) | Selesai + tes `main()` |
 | A2 | `--aug` dan `--jitter` di `src/train.py`, tercatat di `run_*.json` | SELESAI (2026-11-30) | Selesai |
-| A3 | Ablasi 3 level augmentasi (seed 42, +seed 43/44 bila Δ<0,015) | KODE SIAP, run BELUM | Run + `eksperimen_aug.md` |
-| A4 | Ablasi jitter (tanpa / p=0,3 / penuh) pada satu level saja | KODE SIAP, run BELUM | Run + laporan |
-| A5 | Tahap *decoupled* (bekukan backbone, head class-balanced di subset seimbang) | KODE SELESAI + smoke test, run BELUM | Kode + run |
+| A3 | Ablasi 3 level augmentasi (seed 42, +seed 43/44 bila Δ<0,015) | SELESAI (2026-11-30) | Run + `eksperimen_aug.md` |
+| A4 | Ablasi jitter (tanpa / p=0,3 / penuh) pada satu level saja | SELESAI (2026-11-30) | Run + laporan |
+| A5 | Tahap *decoupled* (bekukan backbone, head class-balanced di subset seimbang) | SELESAI (2026-11-30) — hasil negatif | Kode + run |
 | A6 | Notebook "10b. Ablasi augmentasi", estimasi runtime, tabel Bagian 7 | SELESAI (2026-11-30) | Selesai |
 | A7 | Push `src/` ke `origin/main` | BELUM | Setelah commit Tahap 2 |
 | B9 | Dokumentasi optimizer/scheduler/WD/epoch + LR head vs backbone di laporan | SEBAGIAN | Lengkap + justifikasi |
@@ -133,13 +133,19 @@ smoke test: `latih('smoke_aug', aug='kuat')` → JSON `{"aug": "kuat", "jitter":
 
 **Daftar periksa selesai:**
 
-- [ ] Tiga `run_r_aug_*.json` ada (seed 42).
-- [ ] Bila Δ<0,015: `run_*_seed43/44` untuk level terkait ada.
-- [ ] `outputs/reports/eksperimen_aug.md` memakai format sama dengan `eksperimen_resolusi.md`
-      (latar, hasil tabel, pembacaan, keputusan).
+- [x] Tiga `run_r_aug_*.json` ada (seed 42). → 0,7355 / 0,7793 / 0,8155.
+- [x] Bila Δ<0,015: `run_*_seed43/44` untuk level terkait ada. → ambang terlewati
+      oleh `kuat` (+0,0362) dan `jit_ringan` (+0,0323), keduanya diulang seed 43/44.
+      `r_aug_kuat`: 0,8155 / 0,8701 / 0,8193 (rata-rata 0,8350 ± 0,0305).
+      `r_jit_ringan`: 0,8116 / 0,8240 / 0,7794 (rata-rata 0,8050 ± 0,0230).
+      Baseline `sedang`: 0,7862 ± 0,0074.
+- [x] `outputs/reports/eksperimen_aug.md` memakai format sama dengan `eksperimen_resolusi.md`
+      (latar, hasil tabel, pembacaan, keputusan) + dekomposisi per kelas.
 - [ ] Commit + push.
 
-Bukti: `______`
+Bukti: `outputs/reports/run_r_aug_{tanpa,sedang,kuat}{,_s43,_s44}.json`,
+`run_r_jit_{tanpa,ringan}{,_s43,_s44}.json`, `eval_val_r_*.json`,
+`outputs/reports/eksperimen_aug.md`. Checkpoint di `outputs/models/` (ignored Git).
 
 ---
 
@@ -155,11 +161,13 @@ bisa dipisahkan.
 
 **Daftar periksa selesai:**
 
-- [ ] Tiga run jitter ada dan `"aug"`/`"jitter"` tercatat di JSON.
-- [ ] Hasil masuk `eksperimen_aug.md` (sub-bagian jitter).
+- [x] Tiga run jitter ada dan `"aug"`/`"jitter"` tercatat di JSON.
+      `r_jit_tanpa` 0,7814 · `r_jit_ringan` 0,8116 (+ seed 43/44: 0,8240 / 0,7794).
+      Jitter p=0,3 di preset `sedang` menaikkan rata-rata +0,0188 vs baseline.
+- [x] Hasil masuk `eksperimen_aug.md` (sub-bagian jitter + tabel seed).
 - [ ] Commit + push.
 
-Bukti: `______`
+Bukti: `outputs/reports/run_r_jit_*.json`, `eval_val_r_jit_*.json`.
 
 ---
 
@@ -186,17 +194,18 @@ penuh 3553 sampel — itu **bukan** decoupled.
 - [x] Kode tahap 1→2 ada dengan docstring bahasa Indonesia.
       `latih_decoupled()` + `subset_seimbang()` di `src/train.py`, CLI
       `--decoupled-dari`, `--per-kelas`, `--lr-head`.
-- [ ] Minimal satu run decoupled tersimpan (`run_*`, checkpoint, hist).
-      **Smoke test lulus** (1 epoch, subset 2/kelas, checkpoint tidak ditulis ke disk
-      saat uji) tetapi run sungguhan belum dijalankan → Tahap 4.
+- [x] Minimal satu run decoupled tersimpan (`run_*`, checkpoint, hist).
+      Dua run: `r_decoupled` (aug sedang) 0,7793 dan `r_decoupled_tanpa` 0,7784.
 - [x] Penanganan Dead (6 sampel) dijelaskan tertulis: docstring `latih_decoupled`
       menyatakan subset dibatasi 6/kelas (24 sampel) dan berisiko underfit.
-- [ ] Hasil (positif atau negatif) masuk `outputs/reports/`.
+      **Terbukti underfit:** identik dengan tahap 1 sampai 4 desimal.
+- [x] Hasil (positif atau negatif) masuk `outputs/reports/`.
+      `outputs/reports/eksperimen_decoupled.md` + LAPORAN §8.5.
 - [ ] Commit + push.
 
-Bukti: `src/train.py` (`subset_seimbang`, `latih_decoupled`); smoke test
-`latih_decoupled('smoke_decoupled', ckpt r5_sampler, epoch_maks=1, per_kelas=2)`
-→ `parameter_dilatih=3.076` (hanya head), `jumlah_subset=8`.
+Bukti: `src/train.py` (`subset_seimbang`, `latih_decoupled`);
+`outputs/reports/run_r_decoupled{,_tanpa}.json`, `hist_r_decoupled*.csv`,
+`eval_val_r_decoupled*.json`. Loss train 0,0857 → 0,0357 dengan loss val datar 0,11.
 
 ---
 
@@ -344,3 +353,5 @@ permintaan tim; pemilihan tetap di val).
 | 2026-11-30 | Tahap 1 dikerjakan: C selesai (R4 0,9593→0,9659; TTA 0,8240→0,8329 di `LAPORAN.md`, `src/inference.py`, notebook 03); K2 selesai (klaim "sekali" diganti di 10 berkas). Belum di-commit. | Asisten |
 | 2026-11-30 | Tahap 2 dikerjakan: A1, A2, A5 (kode), A6 selesai. Ablasi (A3/A4) dan run decoupled belum dijalankan. Smoke test: preset/total transform OK, `latih_decoupled` 1 epoch OK. | Asisten |
 | 2026-11-30 | Tahap 3 dikerjakan: K1 selesai. Angka val TTA dihitung ulang dari checkpoint, dekomposisi per kelas dibuat (96% kenaikan dari 3 citra Yellowish), `src/evaluate.py` dapat `--split val`. | Asisten |
+| 2026-11-30 | Tahap 4 (A3/A4) dikerjakan: 5 run ablasi seed 42 + 4 run seed 43/44 untuk `kuat` dan `jit_ringan`. Hasil: `kuat` ≥ baseline di semua seed (+0,0488 rata-rata). `eksperimen_aug.md` dibuat. Run decoupled belum dijalankan. | Asisten |
+| 2026-11-30 | A5 decoupled dijalankan: 2 run, hasil negatif (0,7793 / 0,7784, identik dengan tahap 1 per kelas). `eksperimen_decoupled.md` + LAPORAN §8.5 dibuat. | Asisten |

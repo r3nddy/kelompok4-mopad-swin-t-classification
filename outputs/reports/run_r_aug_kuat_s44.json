@@ -1,0 +1,21 @@
+{
+  "nama_run": "r_aug_kuat_s44",
+  "skema": "all",
+  "learning_rate": 0.0001,
+  "batch_size": 32,
+  "weight_decay": 0.05,
+  "weighted_loss": false,
+  "sampler": true,
+  "seed": 44,
+  "aug": "kuat",
+  "jitter": "ringan",
+  "epoch_maks": 20,
+  "epoch_dijalankan": 8,
+  "epoch_terbaik": 3,
+  "f1_macro_val_terbaik": 0.8193,
+  "acc_val_terbaik": 0.9672,
+  "parameter_dilatih": 27522430,
+  "persen_parameter_dilatih": 100.0,
+  "waktu_detik": 298.5,
+  "checkpoint": "outputs\\models\\r_aug_kuat_s44.pt"
+}
