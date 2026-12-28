@@ -1,12 +1,12 @@
 # Ringkasan Split per Pohon
 
-Total pohon unik: **5077**, seed `42`.
+Total pohon unik: **5104**, seed `42`.
 
-| Split | Dead | Healthy | Smallish | Yellowish | Total | Rasio imbalance |
-|---|---:|---:|---:|---:|---:|---:|
-| train | 6 | 2925 | 582 | 40 | 3553 | 487.5 |
-| val | 2 | 627 | 125 | 8 | 762 | 313.5 |
-| test | 2 | 627 | 125 | 8 | 762 | 313.5 |
+| Split | Dead | Healthy | Mismanaged | Smallish | Yellowish | Total | Rasio imbalance |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| train | 6 | 2925 | 19 | 582 | 40 | 3572 | 487.5 |
+| val | 2 | 627 | 4 | 125 | 8 | 766 | 313.5 |
+| test | 2 | 627 | 4 | 125 | 8 | 766 | 313.5 |
 
 ## Catatan metodologi
 

@@ -1,51 +1,35 @@
-# Perbandingan Eksperimen (FR-18, FR-19)
+# Perbandingan Eksperimen — 5 Kelas (FR-18, FR-19)
 
 Semua run memakai seed 42, batch 32, weight decay 0.05, AdamW + cosine
-schedule, dan pemilihan checkpoint berdasarkan **macro-F1 validation**.
-Test set tidak dipakai di tahap ini.
+schedule, `aug="sedang"`, `jitter="penuh"`, dan pemilihan checkpoint
+berdasarkan **macro-F1 validation**. Test set tidak dipakai di tahap ini.
 
-| Run | Konfigurasi | Skema | LR | Imbalance | Epoch terbaik | F1 macro val | Akurasi val | Loss train/val | Waktu |
+| Run | Konfigurasi | Skema | LR | Imbalance | Epoch terbaik | F1 macro val | Akurasi val (terbaik / di epoch) | Loss train/val | Waktu |
 |---|---|---|---:|---|---:|---:|---:|---:|---:|
-| `r1_head` | Head saja | head | 0.0001 | - | 8/13 | 0.4591 | 0.9462 | 0.1968/0.1988 | 287 s |
-| `r2_all` | Semua layer | all | 0.0001 | - | 9/14 | 0.7530 | 0.9711 | 0.0592/0.1041 | 549 s |
-| `r3_stage4` | Stage 4 + head | stage4 | 5e-05 | - | 6/11 | 0.5278 | 0.9619 | 0.1071/0.1231 | 292 s |
-| `r4_wloss` | Semua layer + weighted loss | all | 0.0001 | weighted loss | 15/20 | 0.7537 | 0.9659 | 0.1006/0.6030 | 765 s |
-| `r5_sampler` | Semua layer + weighted sampler | all | 0.0001 | sampler | 6/11 | 0.7793 | 0.9646 | 0.0508/0.1090 | 430 s |
+| `r1_head` | Head saja | head | 0.0001 | - | 12/17 | 0.3737 | 0.9530 / 0.9530 | 0.2115/0.2022 | 457.0 s |
+| `r2_all` | Semua layer | all | 0.0001 | - | 8/13 | 0.7238 | 0.9661 / 0.9608 | 0.0921/0.1160 | 521.5 s |
+| `r3_stage4` | Stage 4 + head | stage4 | 5e-05 | - | 4/9 | 0.5007 | 0.9621 / 0.9582 | 0.1487/0.1533 | 246.1 s |
+| `r4_wloss` | Semua layer + weighted loss | all | 0.0001 | weighted loss | 16/20 | 0.7219 | 0.9595 / 0.9595 | 0.1411/0.4015 | 865.2 s |
+| `r5_sampler` | Semua layer + weighted sampler | all | 0.0001 | sampler | 18/20 | **0.7947** | 0.9700 / 0.9700 | 0.0122/0.1235 | 829.3 s |
 
-Konfigurasi terbaik: **`r5_sampler`** (Semua layer + weighted sampler), F1 macro val **0.7793**.
+Konfigurasi terbaik: **`r5_sampler`** (Semua layer + weighted sampler), F1 macro val **0.7947** (tanpa TTA; **0.8065** dengan TTA flip horizontal pada validation).
+
+## Pembanding dengan run 4 kelas sebelumnya (tanpa `Mismanaged`)
+
+| Run | F1 macro val (4 kelas) | F1 macro val (5 kelas) | Selisih |
+|---|---:|---:|---:|
+| `r1_head` | 0.4591 | 0.3737 | -0.0854 |
+| `r2_all` | 0.7530 | 0.7238 | -0.0292 |
+| `r3_stage4` | 0.5278 | 0.5007 | -0.0271 |
+| `r4_wloss` | 0.7537 | 0.7219 | -0.0318 |
+| `r5_sampler` | 0.7793 | **0.7947** | +0.0154 |
+
+*(Test set 5 kelas dievaluasi sekali pada `r5_sampler` + TTA flip-H: akurasi **0.9648**, F1 macro **0.7247**, F1 weighted **0.9642**; pembanding 4 kelas sebelumnya: akurasi 0.9685, F1 macro 0.8844, F1 weighted 0.9692.)*
 
 ## Pembacaan
 
-- **Head saja** (F1 0.459) sudah mencapai akurasi 0.946 tetapi F1 macro
-  rendah: model menebak Healthy hampir selalu. Fitur ImageNet memang sudah
-  memisahkan tajuk, tetapi head linear tidak cukup untuk kelas minoritas.
-- **Semua layer** (0.753) jauh lebih baik dari head saja. Fine-tuning penuh
-  mengalahkan skema parsial di data ini.
-- **Stage 4 + head** (0.528) di antara keduanya. Melatih 55,9% parameter
-  ternyata tidak cukup; blok awal tetap membawa fitur generik yang perlu
-  disesuaikan.
-- **Weighted loss** (0.754) setara dengan tanpa penanganan imbalance, tapi
-  loss validasi naik ke 0.60: bobot besar untuk Dead membuat model ragu.
-  Metrik F1 tidak ikut naik, jadi teknik ini tidak memberi keuntungan jelas.
-- **Weighted sampler** (0.779) terbaik: setiap batch melihat kelas langka
-  sesering kelas mayoritas, sehingga head belajar batas kelas yang lebih
-  seimbang tanpa mengubah skala loss.
-
-## Catatan
-
-- **Augmentasi ketujuh run lama.** `run_r1..r7.json` dibuat sebelum ada pilihan
-  `--aug`, jadi tidak memuat kunci `aug`/`jitter`. Ketujuhnya memakai
-  `transform_train()` (`src/train.py:139` saat itu), yang sekarang setara
-  `aug="sedang", jitter="penuh"` (`preset_augmentasi("sedang", "penuh")`
-  mengembalikan `transform_train()` apa adanya; dicek oleh `python -m src.dataset`).
-  Run baru mencatat kedua kunci itu di JSON. Artefak run lama sengaja tidak diubah.
-
-- Selisih r2 dan r5 (0.753 vs 0.779) kecil dan bisa jadi noise validasi
-  (762 sampel, Dead hanya 2). Keduanya dilaporkan; r5 dipilih karena
-  metrik pemilihan yang sama (macro-F1) dan tidak ada kerugian akurasi.
-- Rentang waktu 287–765 s per run di RTX 4050, batch 32, tanpa AMP-off.
-- **Augmentasi ketujuh run ini.** Ketujuhnya dibuat sebelum ada pilihan `--aug`,
-  jadi `run_r1..r7.json` tidak memuat kunci `aug`/`jitter`. Semuanya memakai
-  `transform_train()` lama, yang sekarang setara `aug="sedang", jitter="penuh"`
-  (dijaga oleh `preset_augmentasi("sedang", "penuh")` dan di-assert di
-  `python -m src.dataset`). Artefak run lama sengaja tidak diubah.
+- **Head saja** (`r1_head`, F1 val 0.3737) mencapai akurasi 0.9530 tetapi gagal pada kelas minoritas. Fitur ImageNet beku tidak cukup memisahkan 5 kondisi sawit.
+- **Stage 4 + head** (`r3_stage4`, F1 val 0.5007) berada di antara `head` dan `all`.
+- **Semua layer tanpa penanganan imbalance** (`r2_all`, F1 val 0.7238) dan **weighted loss** (`r4_wloss`, F1 val 0.7219) hampir setara, dengan loss val `r4_wloss` lebih tinggi (0.4015) karena bobot besar `Dead` (3.383) dan `Mismanaged` (1.068).
+- **Weighted sampler** (`r5_sampler`, F1 val **0.7947**) jelas terbaik: +0.0709 di atas `r2_all` sekaligus mencapai akurasi val tertinggi (0.9700).
+- **Catatan `Mismanaged` (dipetakan dari `Grass`):** hanya ada 27 pohon unik (19 train / 4 val / 4 test). Pada test set, hanya 1 dari 4 `Mismanaged` terprediksi benar (F1 0.3333; sisanya tersebar ke Healthy, Smallish, dan Yellowish). Ini menurunkan F1 macro test secara tajam dibanding run 4 kelas, sementara `Healthy` (0.9825) dan `Smallish` (0.9194) hampir tidak berubah.

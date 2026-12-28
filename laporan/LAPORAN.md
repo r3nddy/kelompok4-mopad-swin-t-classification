@@ -10,19 +10,22 @@ Mata Kuliah: Kecerdasan Buatan / Dasar Kecerdasan Artifisial
 Pemantauan kesehatan pohon kelapa sawit secara manual pada skala perkebunan
 memakan waktu dan biaya besar. Citra UAV memungkinkan pemantauan per pohon, dan
 model pembelajaran mendalam dapat mengklasifikasikan kondisinya secara otomatis.
-Proyek ini membangun pengklasifikasi empat kelas kondisi pohon sawit (Healthy,
-Smallish, Yellowish, Dead) dari crop Region of Interest (RoI) dataset MOPAD
-menggunakan transfer learning Swin Transformer Tiny pra-latih ImageNet. Dataset
-diaudit, dibersihkan, dan dibagi ulang per pohon unik karena tile MOPAD saling
-bergeser hanya beberapa piksel sehingga pembagian per gambar akan membocorkan
-data. Lima konfigurasi fine-tuning dan penanganan ketidakseimbangan dibandingkan
-pada validation set, lalu model terbaik dilaporkan pada test set. Model
-terpilih mencapai akurasi 0,9685 dan F1-macro 0,8844 pada 762 pohon uji,
-dengan TTA flip horizontal yang sama dipakai aplikasi.
-Kelas mayoritas (Healthy) dan kelas menengah (Smallish) dikenali dengan baik
-(F1 0,981 dan 0,919), sedangkan kelas sangat langka (Yellowish, Dead) hanya
-memiliki 8 dan 2 sampel uji sehingga hasilnya tidak dapat diklaim sebagai
-performa yang stabil.
+Proyek ini membangun pengklasifikasi lima kelas kondisi pohon sawit (Healthy,
+Smallish, Yellowish, Dead, Mismanaged) dari crop Region of Interest (RoI) dataset
+MOPAD menggunakan transfer learning Swin Transformer Tiny pra-latih ImageNet.
+Kategori `Grass` pada JSON MOPAD (27 pohon unik) dipetakan ke kelas `Mismanaged`
+setelah verifikasi visual menunjukkan mayoritas bbox memuat pohon sawit kecil yang
+dikelilingi gulma/rumput lebat. Dataset diaudit, dibersihkan, dan dibagi ulang per
+pohon unik karena tile MOPAD saling bergeser hanya beberapa piksel sehingga
+pembagian per gambar akan membocorkan data. Lima konfigurasi fine-tuning dan
+penanganan ketidakseimbangan dibandingkan pada validation set, lalu model terbaik
+dievaluasi sekali pada test set. Model terpilih (`r5_sampler`) mencapai akurasi
+0,9648, F1-macro 0,7247, dan F1-weighted 0,9642 pada 766 pohon uji, dengan TTA
+flip horizontal yang sama dipakai aplikasi (pembanding run 4 kelas sebelumnya:
+akurasi 0,9685, F1-macro 0,8844). Kelas mayoritas (Healthy) dan kelas menengah
+(Smallish) dikenali dengan baik (F1 0,9825 dan 0,9194), sedangkan kelas langka
+(Yellowish n=8, Mismanaged n=4, Dead n=2) memiliki sampel uji terlalu sedikit
+sehingga hasilnya belum stabil.
 
 **Kata kunci:** Swin Transformer, transfer learning, MOPAD, klasifikasi citra
 UAV, ketidakseimbangan kelas.
@@ -77,8 +80,14 @@ penting untuk memahami struktur data dan dibahas pada Bagian 5.
 ### 2.2 Kategori Aktual
 
 Rilis MOPAD yang dipakai memuat lima kategori: `Dead`, `Healthy`, `Grass`,
-`Small`, dan `Yellow`. Kategori `Grass` adalah vegetasi latar, bukan pohon
-sawit, sehingga dibuang. Empat kategori yang tersisa dipetakan ke kelas proyek:
+`Small`, dan `Yellow`. Setelah pemeriksaan visual pada contact sheet 50 triplet
+*anotasi* acak ([`verifikasi_grass_vs_palm.jpg`](../outputs/figures/verifikasi_grass_vs_palm.jpg))
+dan 3 tile konteks ([`verifikasi_grass_konteks.jpg`](../outputs/figures/verifikasi_grass_konteks.jpg)),
+mayoritas bbox `Grass` memuat tajuk pohon sawit kecil yang dikelilingi
+gulma/rumput lebat. *(Catatan: karena hanya ada 27 pohon `Grass` unik, beberapa
+pohon muncul berulang pada contact sheet 50 anotasi tersebut.)* Berdasarkan
+keputusan tim, seluruh lima kategori dipakai dan `Grass` dipetakan ke kelas
+`Mismanaged`:
 
 | Kategori MOPAD | Kelas proyek |
 |---|---|
@@ -86,15 +95,14 @@ sawit, sehingga dibuang. Empat kategori yang tersisa dipetakan ke kelas proyek:
 | `Small` | Smallish |
 | `Yellow` | Yellowish |
 | `Dead` | Dead |
-| `Grass` | dibuang |
+| `Grass` | Mismanaged |
 
-**Temuan penting:** kategori **Mismanaged tidak ada** pada rilis data ini — nol
-anotasi. Tugas menyebut lima kelas, tetapi kelas kelima tidak dapat dipelajari
-maupun dievaluasi karena tidak ada satu pun contohnya. Keputusan tim: model
-dibangun dengan **empat kelas**, dan ketiadaan Mismanaged dilaporkan sebagai
-keterbatasan dataset, bukan diasumsikan setara dengan kategori lain (misalnya
-`Grass`). Asumsi seperti itu tidak dapat dipertanggungjawabkan karena `Grass`
-adalah vegetasi, bukan pohon dengan perawatan buruk.
+**Catatan jujur:** label asli di JSON adalah `Grass`, bukan `Mismanaged`.
+Pemetaan `Grass` → `Mismanaged` merupakan asumsi dataset tim berdasarkan
+inspeksi visual dan definisi agronomis *mismanaged palm* pada Zheng et al. (2021).
+Keterbatasan utamanya: jumlah pohon unik sangat kecil (27 pohon → 19 train / 4 val
+/ 4 test) dan median ukuran bbox `Grass` (50 × 50 px) nyaris identik dengan
+`Smallish` (50 × 51 px).
 
 ---
 
@@ -126,9 +134,9 @@ disk**; anotasi yang menunjuk file tersebut berjumlah 144.071 dan tidak dapat
 dipakai. File asli tidak dihapus dan dataset tidak dimodifikasi. Perlakuan yang
 diambil adalah melewati anotasi pada tile yang tidak ada.
 
-Karena satu pohon muncul di puluhan tile (Bagian 5), kehilangan ini hanya
-menghilangkan 71 pohon: 5.077 pohon dapat dipakai dari 5.148 pohon yang
-tercatat di JSON train.
+Karena satu pohon muncul di puluhan tile (Bagian 5), sebagian besar pohon tetap
+terwakili: **5.104 pohon unik** dapat dipakai (termasuk 27 pohon `Mismanaged`
+yang dipetakan dari `Grass`).
 
 ---
 
@@ -143,7 +151,8 @@ padding diperkecil seperlunya (dicatat per pohon pada manifest) agar tidak ada
 pohon yang dibuang.
 
 Hasil crop di-resize ke **224 × 224 piksel** dengan interpolasi Lanczos dan
-disimpan sebagai JPEG kualitas 92. Total 5.077 crop dihasilkan (66 MB).
+disimpan sebagai JPEG kualitas 92. Total **5.104 crop** dihasilkan (55,0 MB) dan
+lolos verifikasi `python -m src.preprocess --cek`.
 
 ### 4.2 Normalisasi
 
@@ -163,7 +172,7 @@ lewat `--aug` di `src/train.py`:
 | `sedang` | flip horizontal & vertikal, rotasi ±15°, color jitter penuh (p=1,0) |
 | `kuat` | flip H/V, rotasi 90/180/270, translasi 0,05, skala 0,9–1,1, Gaussian blur, jitter p=0,3, sudut terisi abu-abu (128) |
 
-Preset `sedang` adalah transformasi yang dipakai ketujuh run awal (R1–R7), jadi
+Preset `sedang` adalah transformasi yang dipakai kelima run awal (R1–R5), jadi
 angkanya tetap sebanding. Preset `kuat` menambahkan rotasi sudut kanan (tajuk
 tidak punya orientasi baku) dan `fill` abu-abu supaya sudut kosong tidak tampak
 seperti objek gelap. Intensitas color jitter dapat dipisahkan lewat `--jitter
@@ -174,11 +183,8 @@ dan test **tidak** diaugmentasi; `buat_dataloader` selalu memakai
 `transform_eval()` untuk split selain train, dan `python -m src.dataset`
 meng-assert hal itu untuk semua preset.
 
-**Ablasi.** Ketiga level dan dua intensitas jitter diuji pada validation dengan
-konfigurasi lain tetap (Bagian 8.4). Ringkasnya: tanpa augmentasi 0,7355;
-`sedang` (R1–R7) 0,7793; `kuat` 0,8155. `kuat` tetap lebih baik dari baseline di
-ketiga seed (rata-rata 0,8350 vs 0,7862), tetapi kenaikan per-kelas bergerak acak
-karena kelas langka hanya punya 8 dan 2 sampel. Rincian:
+**Ablasi.** Ketiga level preset dan dua intensitas jitter telah diuji pada
+validation set **5 kelas** (Bagian 8.4). Hasilnya dirinci di
 `outputs/reports/eksperimen_aug.md`.
 
 ---
@@ -207,6 +213,13 @@ Bukti yang ditemukan:
 Konsekuensinya, validation resmi MOPAD tidak dapat dipakai sebagai test set, dan
 split per tile akan membuat seluruh metrik evaluasi terlalu optimistis.
 
+**Tabel 1–2 catatan sumber analisis ortomosaik.** Statistik pasangan tile
+(64.074 pasangan), irisan val resmi (4.676/4.703), tumpang tindih piksel
+tetangga (median ~21%, maks 47%), dan ukuran komponen spasial (1.508 pohon)
+diukur pada ortomosaik yang sama saat audit awal (dataset 4 kelas) dan
+mencerminkan sifat geometri tile MOPAD; pemetaan `Grass` → `Mismanaged` hanya
+menambah 27 pohon unik dari 5.104 total.
+
 ### 5.2 Solusi: Split per Pohon Unik
 
 Split dibentuk ulang dengan unit **pohon unik**:
@@ -221,13 +234,13 @@ Split dibentuk ulang dengan unit **pohon unik**:
 4. Pohon dibagi ke train/val/test dengan stratifikasi per kelas dan seed tetap
    (42).
 
-**Tabel 2.** Jumlah pohon per kelas per split.
+**Tabel 2.** Jumlah pohon per kelas per split (5 kelas, seed 42).
 
-| Split | Healthy | Smallish | Yellowish | Dead | Total | Rasio imbalance |
-|---|---:|---:|---:|---:|---:|---:|
-| train | 2.925 | 582 | 40 | 6 | 3.553 | 487,5 : 1 |
-| val | 627 | 125 | 8 | 2 | 762 | 313,5 : 1 |
-| test | 627 | 125 | 8 | 2 | 762 | 313,5 : 1 |
+| Split | Healthy | Smallish | Yellowish | Dead | Mismanaged | Total | Rasio imbalance |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| train | 2.925 | 582 | 40 | 6 | 19 | 3.572 | 487,5 : 1 |
+| val | 627 | 125 | 8 | 2 | 4 | 766 | 313,5 : 1 |
+| test | 627 | 125 | 8 | 2 | 4 | 766 | 313,5 : 1 |
 
 Verifikasi otomatis memastikan: tidak ada pohon yang muncul di dua split, semua
 tile sumber ada di disk, dan setiap crop berada di dalam batas tile.
@@ -257,9 +270,10 @@ menguji sekaligus.
 
 **Gambar 1.** Jumlah pohon per kelas per split (skala log).
 
-Skala log dipakai karena rentang kelas 6 sampai 2.925; pada skala linear kelas
-langka tidak terlihat sama sekali. Setiap batang diberi label angka karena
-panjang batang pada skala log tidak dapat dibaca sebagai nilai.
+Skala log dipakai karena rentang kelas 6 (`Dead`) sampai 2.925 (`Healthy`),
+dengan kelas langka lain yaitu `Yellowish` (40) dan `Mismanaged` (19); pada
+skala linear kelas langka tidak terlihat sama sekali. Setiap batang diberi label
+angka karena panjang batang pada skala log tidak dapat dibaca sebagai nilai.
 
 ### 6.2 Ketidakseimbangan Kelas
 
@@ -292,16 +306,19 @@ Implikasi metodologis:
 
 | Kelas | n | Lebar min | Lebar rata-rata | Lebar maks | Tinggi min | Tinggi rata-rata | Tinggi maks |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| Healthy | 2.925 | 37 | 104,1 | 125 | 38 | 104,8 | 126 |
-| Smallish | 582 | 25 | 56,7 | 88 | 25 | 57,1 | 88 |
-| Yellowish | 40 | 37 | 88,2 | 125 | 37 | 88,7 | 126 |
+| Healthy | 2.925 | 37 | 104,0 | 125 | 38 | 104,7 | 126 |
+| Smallish | 582 | 25 | 56,5 | 88 | 25 | 56,8 | 89 |
+| Yellowish | 40 | 37 | 87,2 | 125 | 37 | 87,8 | 126 |
 | Dead | 6 | 75 | 87,5 | 100 | 76 | 88,2 | 101 |
+| Mismanaged | 19 | 37 | 59,1 | 112 | 38 | 59,7 | 114 |
 
 Tidak ada bbox yang lebih kecil dari 25 piksel, sehingga tidak ada crop yang
-rusak karena terlalu kecil. Namun bbox Smallish jauh lebih kecil (median 50 px)
-daripada Healthy (median 100 px), artinya crop Smallish di-upscale lebih agresif
-ke 224 piksel dan detail tajuknya relatif lebih halus. Hal ini relevan saat
-membaca kesalahan klasifikasi.
+rusak karena terlalu kecil. Namun bbox `Smallish` (median 50,0 × 51,0 px) dan
+**`Mismanaged` (median 50 × 51 px)** jauh lebih kecil daripada `Healthy`
+(median 100 × 101 px), artinya crop kedua kelas tersebut di-upscale jauh lebih
+agresif ke 224 piksel dan memiliki rentang ukuran yang nyaris identik. Hal ini
+menjelaskan mengapa `Mismanaged` sulit dipisahkan dari `Smallish` maupun
+`Healthy` (lihat Tabel 7).
 
 ## 7. Arsitektur Model
 
@@ -314,15 +331,16 @@ perhitungan atensi pada jendela lokal yang bergeser antar-blok, sehingga
 kompleksitasnya linear terhadap jumlah piksel dan tetap menangkap hubungan
 lokal — sifat yang relevan untuk pola tajuk pohon.
 
-Verifikasi memastikan bobot benar-benar termuat: 183 layer identik byte-per-byte
-dengan bobot pra-latih, 0 layer berbeda, dan hanya head baru yang acak.
+Verifikasi memastikan bobot benar-benar termuat: 183 layer backbone identik
+byte-per-byte dengan bobot pra-latih, 0 layer berbeda, dan hanya head baru
+(`768 × 5`) yang acak.
 
 ### 7.2 Classification Head
 
-Head 1.000 kelas ImageNet diganti menjadi 4 kelas:
+Head 1.000 kelas ImageNet diganti menjadi 5 kelas (`config.JUMLAH_KELAS`):
 
 ```python
-model.head = nn.Linear(model.head.in_features, 4)   # 768 -> 4
+model.head = nn.Linear(model.head.in_features, 5)   # 768 -> 5
 ```
 
 ### 7.3 Skema Fine-Tuning
@@ -331,9 +349,9 @@ Tiga skema pembekuan diuji:
 
 | Skema | Yang dilatih | Parameter dilatih | Persentase |
 |---|---|---:|---:|
-| `head` | hanya head | 3.076 | 0,01% |
-| `stage4` | stage terakhir + norm + head | 15.371.188 | 55,85% |
-| `all` | seluruh model | 27.522.430 | 100,00% |
+| `head` | hanya head | 3.845 | 0,01% |
+| `stage4` | stage terakhir + norm + head | 15.371.957 | 55,85% |
+| `all` | seluruh model (head baru 768 × 5 + bias) | 27.523.199 | 100,00% |
 
 ---
 
@@ -353,7 +371,7 @@ Tabel berikut adalah nilai yang **benar-benar dipakai** di kode (`src/config.py`
 | Scheduler | `CosineAnnealingLR(T_max = epoch_maks)` | LR turun halus, bukan step decay |
 | Batch size | 32 | |
 | Epoch maksimum | 20 | |
-| Epoch yang benar-benar dijalankan | R1 8/13 · R2 9/14 · R3 6/11 · R4 15/20 · R5 6/11 | angka kiri = epoch terbaik, kanan = total |
+| Epoch yang benar-benar dijalankan | R1 12/17 · R2 8/13 · R3 4/9 · R4 16/20 · R5 18/20 | angka kiri = epoch terbaik, kanan = total |
 | Early stopping | patience 5, `min_delta` 1e-4 | berbasis macro-F1 validation |
 | Presisi | AMP (`torch.amp.autocast` + `GradScaler`) | |
 | Seed | 42 (Python, NumPy, PyTorch, CUDA) | `cudnn.benchmark = False` |
@@ -363,13 +381,13 @@ diterapkan **sekaligus sepanjang run**, bukan sebagai fase pemanasan:
 
 | Skema | Backbone | Parameter dilatih |
 |---|---|---|
-| `head` | beku total | 3.076 (0,01%) |
-| `stage4` | beku kecuali stage terakhir + norm | 15.371.188 (55,85%) |
-| `all` (final) | **tidak beku** | 27.522.430 (100%) |
+| `head` | beku total | 3.845 (0,01%) |
+| `stage4` | beku kecuali stage terakhir + norm | 15.371.957 (55,85%) |
+| `all` (final) | **tidak beku** | 27.523.199 (100%) |
 
 Tidak ada jadwal "beku dulu lalu buka" (progressive unfreezing). R1 dan R3
-menguji pembekuan sebagai **skema permanen**, dan hasilnya (0,4591 dan 0,5278)
-lebih buruk dari melatih semua layer (0,7530), sehingga skema final tidak
+menguji pembekuan sebagai **skema permanen**, dan hasilnya (0,3737 dan 0,5007)
+lebih buruk dari melatih semua layer (0,7238), sehingga skema final tidak
 membekukan backbone sama sekali.
 
 **Apakah LR dituning di validation?** Ya, tetapi **sempit** dan tidak terisolasi:
@@ -384,8 +402,9 @@ membekukan backbone sama sekali.
   justifikasi tertulis untuk rentang yang dipilih. Ini keterbatasan yang diakui.
 
 Tahap decoupled (Bagian 8.5) memakai LR head terpisah 1e-3, lebih besar karena
-hanya 3.076 parameter yang dilatih; ini satu-satunya tempat LR head dan backbone
-dibedakan.
+hanya parameter head yang dilatih (3.845 parameter untuk 5 kelas: 768 × 5 bobot
++ 5 bias; pada percobaan 4 kelas lama berjumlah 3.076 parameter). Ini
+satu-satunya tempat LR head dan backbone dibedakan.
 
 Semua run memakai batch size 32, weight decay 0,05, cosine annealing, dan AMP.
 Pemilihan checkpoint dan early stopping memakai **macro-F1 validation** dengan
@@ -402,196 +421,182 @@ Lima konfigurasi dibandingkan:
 | R5 | seluruh model | 1e-4 | weighted sampler |
 
 Weighted loss memakai bobot kelas berbanding terbalik dengan frekuensinya
-(Dead 3,441; Yellowish 0,516; Smallish 0,035; Healthy 0,007). Weighted sampler
-mengambil sampel latih dengan peluang berbanding terbalik dengan frekuensi
-kelas, sehingga setiap batch memuat kelas langka sesering kelas mayoritas.
+(Dead 3,383; Mismanaged 1,068; Yellowish 0,507; Smallish 0,035; Healthy 0,007).
+Weighted sampler mengambil sampel latih dengan peluang berbanding terbalik
+dengan frekuensi kelas, sehingga setiap batch memuat kelas langka sesering kelas
+mayoritas.
 
 ### 8.2 Hasil Tuning
 
-**Tabel 4.** Perbandingan lima konfigurasi pada validation set.
+**Tabel 4.** Perbandingan lima konfigurasi pada validation set (5 kelas, seed 42).
 
 | Run | Skema | LR | Imbalance | Epoch terbaik | F1-macro val | Akurasi val | Loss train/val | Waktu |
 |---|---|---:|---|---:|---:|---:|---:|---:|
-| R1 | head | 1e-4 | — | 8/13 | 0,4591 | 0,9462 | 0,197/0,199 | 287 s |
-| R2 | all | 1e-4 | — | 9/14 | 0,7530 | 0,9711 | 0,059/0,104 | 549 s |
-| R3 | stage4 | 5e-5 | — | 6/11 | 0,5278 | 0,9619 | 0,107/0,123 | 292 s |
-| R4 | all | 1e-4 | weighted loss | 15/20 | 0,7537 | 0,9659 | 0,101/0,603 | 765 s |
-| R5 | all | 1e-4 | weighted sampler | 6/11 | **0,7793** | 0,9646 | 0,051/0,109 | 430 s |
+| R1 | head | 1e-4 | — | 12/17 | 0,3737 | 0,9530 | 0,2115/0,2022 | 457,0 s |
+| R2 | all | 1e-4 | — | 8/13 | 0,7238 | 0,9608 | 0,0921/0,1160 | 521,5 s |
+| R3 | stage4 | 5e-5 | — | 4/9 | 0,5007 | 0,9582 | 0,1487/0,1533 | 246,1 s |
+| R4 | all | 1e-4 | weighted loss | 16/20 | 0,7219 | 0,9595 | 0,1411/0,4015 | 865,2 s |
+| R5 | all | 1e-4 | weighted sampler | 18/20 | **0,7947** | 0,9700 | 0,0122/0,1235 | 829,3 s |
 
-![Kurva R5](../outputs/figures/eval_curve_final.png)
+*(Kolom Akurasi val menampilkan nilai pada **epoch terbaik**. Nilai maksimum
+sepanjang run tercatat di `run_*.json`; perbedaannya hanya terjadi pada
+`r2_all` [0,9661 maks vs 0,9608 di epoch 8] dan `r3_stage4` [0,9621 maks vs
+0,9582 di epoch 4]. Pembanding run 4 kelas sebelumnya, hanya sebagai referensi
+historis: R1 0,4591 · R2 0,7530 · R3 0,5278 · R4 0,7537 · R5 0,7793.)*
 
-**Gambar 4.** Kurva loss dan metrik validasi model terpilih (R5).
+![Kurva R5](../outputs/figures/eval_curve_r5_sampler.png)
+
+**Gambar 4.** Kurva loss dan metrik validasi model terpilih (R5, 5 kelas).
 
 ### 8.3 Analisis Hasil Tuning
 
-1. **Head saja menipu bila hanya melihat akurasi.** R1 mencapai akurasi 0,946
-   tetapi F1-macro hanya 0,459. Model menebak Healthy hampir selalu. Fitur
-   ImageNet sudah memisahkan tajuk dengan cukup baik, tetapi head linear tidak
-   cukup untuk kelas minoritas.
-2. **Fine-tuning penuh mengalahkan skema parsial.** R2 (0,753) jauh di atas R3
-   (0,528) dan R1 (0,459). Dengan 3.553 crop latih, membuka seluruh model masih
-   memberi keuntungan; melatih 55,85% parameter belum cukup.
-3. **Weighted loss tidak membantu F1.** R4 (0,754) praktis setara R2 (0,753),
-   tetapi loss validasi naik ke 0,603. Bobot sangat besar untuk Dead membuat
-   model ragu pada semua kelas, dan peningkatan recall kelas langka tidak cukup
-   untuk menutupi penurunan kelas lain.
-4. **Weighted sampler memberi hasil terbaik.** R5 mencapai F1-macro 0,779 tanpa
-   mengorbankan akurasi (0,9646). Keuntungannya berasal dari komposisi batch
-   yang seimbang, sementara skala loss tetap wajar sehingga optimisasi stabil.
-5. **Selisih R2 dan R5 kecil.** Validation hanya 762 sampel dengan Dead = 2,
-   sehingga perbedaan 0,026 dapat berasal dari variasi acak. Keduanya dilaporkan;
-   R5 dipilih karena memakai metrik pemilihan yang sama dan tidak ada kerugian
-   akurasi.
+1. **Head saja menipu bila hanya melihat akurasi.** R1 mencapai akurasi 0,9530
+   tetapi F1-macro hanya 0,3737. Model menebak Healthy hampir selalu.
+2. **Fine-tuning penuh mengalahkan skema parsial.** R2 (0,7238) jauh di atas R3
+   (0,5007) dan R1 (0,3737). Dengan 3.572 crop latih, membuka seluruh model
+   masih memberi keuntungan.
+3. **Weighted loss tidak membantu F1.** R4 (0,7219) praktis setara R2 (0,7238),
+   tetapi loss validasi naik ke 0,4015 karena bobot besar untuk Dead (3,383) dan
+   Mismanaged (1,068).
+4. **Weighted sampler memberi hasil terbaik.** R5 mencapai F1-macro **0,7947**
+   sekaligus akurasi validasi tertinggi (0,9700), unggul +0,0709 di atas R2.
+5. **Sensitivitas validation tetap tinggi.** Dengan hanya 2 sampel Dead,
+   4 Mismanaged, dan 8 Yellowish pada validation set (766 pohon), perubahan satu
+   prediksi kelas langka menggeser F1-macro secara besar.
 
-### 8.4 Ablasi Augmentasi
+### 8.4 Ablasi Augmentasi dan Jitter (5 kelas)
 
-Setelah lima skema di atas, preset augmentasi diuji dengan konfigurasi tetap
-(skema `all`, weighted sampler, LR 1e-4). Hasil seed 42:
+Setelah lima skema di atas, preset augmentasi dan intensitas *color jitter*
+diuji pada dataset **5 kelas** dengan konfigurasi tetap sama seperti
+`r5_sampler` (skema `all`, weighted sampler, LR 1e-4, batch 32, WD 0,05,
+seed 42). Seluruh penilaian memakai validation set (766 pohon); test set tidak
+disentuh. Sumber angka: `outputs/reports/eksperimen_aug.md`.
 
-| Run | `--aug` | `--jitter` | F1-macro val | Epoch terbaik |
-|---|---|---|---:|---:|
-| `r_aug_tanpa` | tanpa | – | 0,7355 | 5/10 |
-| `r_aug_sedang` (= R5) | sedang | penuh | 0,7793 | 6/11 |
-| `r_aug_kuat` | kuat | ringan | **0,8155** | 5/10 |
-| `r_jit_tanpa` | sedang | tanpa | 0,7814 | 4/9 |
-| `r_jit_ringan` | sedang | ringan | 0,8116 | 9/14 |
+| Run | `--aug` | `--jitter` | Epoch terbaik | F1-macro val | Akurasi val | Loss train/val | Δ vs baseline |
+|---|---|---|---:|---:|---:|---:|---:|
+| `r_aug_tanpa` | tanpa | tanpa | 7/12 | 0,7677 | 0,9621 | 0,0250/0,1508 | −0,0270 |
+| `r_jit_tanpa` | sedang | tanpa | 13/18 | 0,7612 | 0,9595 | 0,0177/0,1764 | −0,0335 |
+| **`r_jit_ringan`** | **sedang** | **ringan (p=0,3)** | **16/20** | **0,8146** | **0,9687** | 0,0097/0,1332 | **+0,0199** |
+| `r5_sampler` (baseline) | sedang | penuh (p=1,0) | 18/20 | 0,7947 | 0,9700 | 0,0122/0,1235 | 0,0000 |
+| `r_aug_kuat` | kuat | ringan (p=0,3) | 16/20 | 0,7880 | 0,9661 | 0,0231/0,1366 | −0,0067 |
 
-Karena `kuat` dan `jit_ringan` melampaui ambang noise 0,015, keduanya diulang
-dengan seed 43 dan 44:
+Dekomposisi F1 per kelas (validation):
 
-| Konfigurasi | Seed 42 | Seed 43 | Seed 44 | Rata-rata ± sd |
-|---|---:|---:|---:|---:|
-| `kuat` | 0,8155 | 0,8701 | 0,8193 | **0,8350 ± 0,0305** |
-| `jit_ringan` | 0,8116 | 0,8240 | 0,7794 | 0,8050 ± 0,0230 |
-| `sedang` (baseline) | 0,7793 | 0,7940 | 0,7853 | 0,7862 ± 0,0074 |
+| Run | Healthy (627) | Smallish (125) | Yellowish (8) | Dead (2) | Mismanaged (4) |
+|---|---:|---:|---:|---:|---:|
+| `r_aug_tanpa` | 0,9803 | 0,9000 | 0,6250 | 0,6667 | 0,6667 |
+| `r_jit_tanpa` | 0,9790 | 0,9057 | 0,5882 | 0,6667 | 0,6667 |
+| `r_jit_ringan` | 0,9825 | 0,9237 | **0,7500** | 0,6667 | 0,7500 |
+| `r5_sampler` | **0,9848** | **0,9255** | 0,7059 | 0,5000 | **0,8571** |
+| `r_aug_kuat` | 0,9817 | 0,9194 | 0,7059 | 0,6667 | 0,6667 |
 
 Yang dapat disimpulkan:
 
-- **Tanpa augmentasi jelas lebih buruk** (0,7355), lebih rendah di Healthy,
-  Smallish, dan Yellowish sekaligus.
-- **`kuat` lebih baik dari baseline di ketiga seed**; seed terendahnya (0,8155)
-  masih di atas seed tertinggi baseline (0,7940). Selisih rata-rata +0,0488.
-- **Kenaikan per-kelas tidak konsisten.** F1 Yellowish `kuat` bergerak
-  0,4000–0,6957 antar-seed (n = 8); Dead benar 1 atau 2 dari 2 secara acak. Jadi
-  keunggulan `kuat` tidak bisa dijelaskan sebagai "memperbaiki kelas langka".
-- **Jitter p=0,3 memberi keuntungan kecil** (+0,0188 rata-rata), dengan seed 44
-  hanya +0,0148 — tepat di ambang noise.
-- **Model final yang dilaporkan tetap R5 (`sedang`).** Rekomendasi `kuat` untuk
-  eksperimen berikutnya dicatat, tetapi mengganti model final tanpa menguji TTA
-  pada `kuat` dan tanpa kebijakan test yang jelas tidak dilakukan di sini.
+- **Menghilangkan augmentasi atau jitter merugikan.** `r_aug_tanpa` (0,7677)
+  dan `r_jit_tanpa` (0,7612) sama-sama turun pada Healthy, Smallish, dan Yellowish.
+- **`r_aug_kuat` tidak melampaui baseline pada 5 kelas** (0,7880 vs 0,7947,
+  Δ −0,0067). Berbeda dari tren 4 kelas lama, rotasi sudut kanan dan blur tidak
+  memberi keuntungan pada satu seed ini.
+- **`r_jit_ringan` (jitter p=0,3) meraih skor tertinggi pada seed 42** (0,8146,
+  Δ +0,0199), terutama dari kenaikan Yellowish (0,7059 → 0,7500). Namun selisihnya
+  hampir sama dengan simpangan baku 3 seed baseline (**σ = 0,0200**, Bagian 10.5),
+  sehingga perlu diulang dengan beberapa seed sebelum dijadikan default.
+- **Model final tetap `r5_sampler`** (`sedang`, jitter penuh), karena test set
+  dievaluasi sekali pada konfigurasi terpilih awal sebelum ablasi ini dijalankan.
 
-Rincian lengkap, termasuk dekomposisi per kelas dan keterbatasan:
-`outputs/reports/eksperimen_aug.md`.
+### 8.5 Tahap Decoupled (5 kelas)
 
-### 8.5 Tahap Decoupled
+Eksperimen tambahan mengikuti pola penanganan data timpang dua tahap: setelah
+melatih `r5_sampler`, seluruh backbone dibekukan dan hanya head (**3.845
+parameter**: 768 × 5 + 5) dilatih ulang dengan `lr_head = 1e-3` pada **subset
+train seimbang** yang dibatasi kelas tersedikit (`Dead` = 6 pohon latih → **30
+sampel**, 6 per kelas). Sumber angka: `outputs/reports/eksperimen_decoupled.md`.
 
-Satu eksperimen tambahan mengikuti anjuran penanganan data timpang dua tahap:
-setelah melatih `r5_sampler`, seluruh backbone dibekukan dan hanya head (3.076
-parameter) dilatih ulang pada **subset train seimbang** 6 pohon per kelas
-(24 sampel), dengan CrossEntropy tanpa bobot kelas.
+| Run | Aug | Epoch terbaik | Loss train (ep1→akhir) | Loss val (ep1→akhir) | F1-macro val | Healthy | Smallish | Yellowish | Dead | Mismanaged |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| `r5_sampler` (tahap 1) | sedang | 18/20 | 0,0122 | 0,1235 | 0,7947 | 0,9848 | 0,9255 | 0,7059 | 0,5000 | 0,8571 |
+| `r_decoupled` | sedang | 1/6 | 0,0356 → 0,0030 | 0,1314 → 0,1806 | 0,7939 | 0,9839 | 0,9225 | 0,7059 | 0,5000 | 0,8571 |
+| `r_decoupled_tanpa` | tanpa | 5/10 | 0,0138 → 0,0012 | 0,1306 → 0,2039 | 0,7957 | 0,9806 | 0,9145 | 0,6667 | 0,6667 | 0,7500 |
 
-| Run | F1-macro val | Healthy | Smallish | Yellowish | Dead |
-|---|---:|---:|---:|---:|---:|
-| `r5_sampler` (tahap 1) | 0,7793 | 0,9816 | 0,9134 | 0,5556 | 0,6667 |
-| `r_decoupled` | 0,7793 | 0,9816 | 0,9134 | 0,5556 | 0,6667 |
-| `r_decoupled_tanpa` | 0,7784 | 0,9807 | 0,9105 | 0,5556 | 0,6667 |
-
-**Hasilnya negatif.** Tahap 2 identik sampai empat desimal dengan tahap 1. Loss
-latih turun (0,0857 → 0,0357) tetapi loss validasi datar, jadi head hanya
-menghafal 24 sampel. Penyebabnya bukan implementasi, melainkan **batas data**:
-kelas Dead hanya punya 6 pohon latih, sehingga subset seimbang tidak bisa lebih
-besar dari 24 sampel. Teknik ini dilaporkan sebagai percobaan negatif, bukan
-disembunyikan. Rincian: `outputs/reports/eksperimen_decoupled.md`.
+**Hasilnya negatif.** Pada `r_decoupled`, loss latih anjlok mendekati nol
+(0,0356 → 0,0030) sementara loss validasi naik (0,1314 → 0,1806); checkpoint
+terbaik berhenti di epoch 1 (0,7939). Pada `r_decoupled_tanpa`, kenaikan tipis
++0,0010 (0,7957) disertai penurunan akurasi (0,9700 → 0,9634) dan kenaikan loss
+validasi ke 0,2039. Penyebabnya bukan implementasi, melainkan **batas data**:
+`Dead` hanya punya 6 pohon latih sehingga subset seimbang maksimal 30 sampel dan
+head langsung menghafal. Teknik ini dilaporkan jujur sebagai hasil negatif.
 
 ---
 
 ## 9. Hasil Evaluasi Test Set
 
 Pemilihan konfigurasi (skema, LR, penanganan imbalance, dan checkpoint) seluruhnya
-memakai validation set. Angka final di bawah dilaporkan dari **satu** model terpilih.
-
-**Catatan protokol yang harus dibaca bersama angka di bawah.** Test set tidak
-sepenuhnya netral. Setelah model terpilih, empat run pembanding (R1–R4) dan R5
-tanpa TTA juga dievaluasi di test atas permintaan tim; rinciannya ada di
-`outputs/reports/eksperimen_test.md`. Evaluasi ulang itu **tidak** mengubah
-pilihan model — keputusan tetap mengikuti validation set — tetapi pembaca harus
-tahu bahwa test sudah dilihat lebih dari satu kali. Model terpilih adalah
-R5 (seluruh layer, weighted sampler, epoch 6).
+memakai validation set. Pada run 5 kelas ini, test set dievaluasi **sekali** pada
+model terpilih: **R5 (`r5_sampler`)** — seluruh layer, weighted sampler, epoch 18
+(val F1-macro 0,7947 tanpa TTA; **0,8065** dengan TTA flip horizontal).
 
 Prediksi memakai **test-time augmentation (TTA) flip horizontal**: softmax citra
-asli dirata-ratakan dengan softmax citra yang dicerminkan kiri-kanan. Varian TTA
-dipilih dari validation set sebelum test disentuh: F1-macro 0,7793 tanpa TTA →
-0,8329 dengan TTA sebagaimana diimplementasikan `src/inference.py` (flip vertikal
-saja 0,7913; gabungan keduanya 0,8088). TTA yang sama dipakai API, sehingga angka
-laporan mencerminkan yang dilihat pengguna aplikasi.
+asli dirata-ratakan dengan softmax citra yang dicerminkan kiri-kanan, sama dengan
+yang dipakai API (`src/inference.py`).
 
-Namun keuntungan TTA **tidak stabil antar-seed** dan pada test hanya mengubah
-2 dari 762 prediksi. Karena itu angka dengan dan tanpa TTA dilaporkan berdampingan
-(Tabel 5b), dan pembahasan lengkapnya ada di §10.4.
+**Tabel 5.** Metrik keseluruhan pada test set (766 sampel, 5 kelas).
 
-**Tabel 5.** Metrik keseluruhan pada test set (762 sampel).
-
-| Metrik | Nilai |
+| Metrik | 5 kelas |
 |---|---:|
-| Akurasi | 0,9685 |
-| Precision macro | 0,8642 |
-| Recall macro | 0,9127 |
-| **F1-macro** | **0,8844** |
-| Precision weighted | 0,9702 |
-| Recall weighted | 0,9685 |
-| F1-weighted | 0,9692 |
+| Akurasi | **0,9648** |
+| Precision macro | 0,7260 |
+| Recall macro | 0,7542 |
+| **F1-macro** | **0,7247** |
+| Precision weighted | 0,9643 |
+| Recall weighted | 0,9648 |
+| F1-weighted | **0,9642** |
 
-**Tabel 5b.** Sensitivitas TTA: validasi tiga seed dan test set.
+*(Pembanding run 4 kelas lama, 762 sampel uji, hanya sebagai referensi: akurasi
+0,9685 · F1-macro 0,8844 · F1-weighted 0,9692.)*
 
-| Set | Tanpa TTA | Dengan TTA flip-H | Selisih |
-|---|---:|---:|---:|
-| Val, seed 42 | 0,7793 | 0,8329 | +0,0536 |
-| Val, seed 43 | 0,7940 | 0,7940 | 0,0000 |
-| Val, seed 44 | 0,7853 | 0,7749 | −0,0104 |
-| Val, rata-rata ± sd | 0,7862 ± 0,0074 | 0,8006 ± 0,0296 | +0,0144 ± 0,0343 |
-| Test (model final) | 0,8750 | 0,8844 | +0,0094 |
+**Tabel 5b.** Sensitivitas TTA pada validation set 5 kelas (`r5_sampler`, seed 42, 766 sampel).
 
-Pada test, TTA hanya mengubah **2 dari 762** prediksi (736 → 738 benar). Rincian
-angka val ada di `outputs/reports/eksperimen_ensemble.md`; checkpoint seed 43/44
-tidak disimpan di repo (masing-masing ±106 MB), jadi angkanya tidak dapat dihitung
-ulang tanpa melatih ulang.
+| Varian | Akurasi val | F1-macro val | Dead F1 (n=2) | Mismanaged F1 (n=4) |
+|---|---:|---:|---:|---:|
+| Tanpa TTA | 0,9700 | 0,7947 | 0,5000 | 0,8571 |
+| Dengan TTA flip-H | 0,9700 | **0,8065** | 0,6667 | 0,7500 |
 
-**Tabel 6.** Performa per kelas pada test set.
+**Tabel 6.** Performa per kelas pada test set (766 sampel, 5 kelas).
 
 | Kelas | n test | Precision | Recall | F1 |
 |---|---:|---:|---:|---:|
-| Healthy | 627 | 0,9840 | 0,9809 | 0,9824 |
-| Smallish | 125 | 0,9274 | 0,9200 | 0,9237 |
-| Yellowish | 8 | 0,5455 | 0,7500 | 0,6316 |
-| Dead | 2 | 1,0000 | 1,0000 | 1,0000 |
+| Healthy | 627 | 0,9809 | 0,9841 | 0,9825 |
+| Smallish | 125 | 0,9268 | 0,9120 | 0,9194 |
+| Yellowish | 8 | 0,5556 | 0,6250 | 0,5882 |
+| Dead | 2 | 0,6667 | 1,0000 | 0,8000 |
+| Mismanaged | 4 | 0,5000 | 0,2500 | 0,3333 |
 
 ![Confusion matrix](../outputs/figures/eval_cm_final.png)
 
-**Gambar 5.** Confusion matrix test set: jumlah sampel (kiri) dan persen per
-baris (kanan).
+**Gambar 5.** Confusion matrix test set 5 kelas: jumlah sampel (kiri) dan persen
+per baris (kanan).
 
-Selisih antara F1-macro (0,8844) dan F1-weighted (0,9692) menunjukkan kelas
-minoritas masih tertinggal, meskipun jauh lebih baik dibanding skema head saja.
+Selisih besar antara F1-macro (0,7247) dan F1-weighted (0,9642) menunjukkan kelas
+minoritas (`Yellowish`, `Dead`, dan terutama `Mismanaged`) masih tertinggal jauh
+dibanding kelas mayoritas.
 
-**Tabel 7.** Confusion matrix test set (baris = aktual, kolom = prediksi).
+**Tabel 7.** Confusion matrix test set 5 kelas (baris = aktual, kolom = prediksi).
 
-| Aktual \ Prediksi | Healthy | Smallish | Yellowish | Dead |
-|---|---:|---:|---:|---:|
-| Healthy | **615** | 8 | 4 | 0 |
-| Smallish | 9 | **115** | 1 | 0 |
-| Yellowish | 1 | 1 | **6** | 0 |
-| Dead | 0 | 0 | 0 | **2** |
+| Aktual \ Prediksi | Healthy | Smallish | Yellowish | Dead | Mismanaged |
+|---|---:|---:|---:|---:|---:|
+| Healthy | **617** | 7 | 2 | 1 | 0 |
+| Smallish | 9 | **114** | 1 | 0 | 1 |
+| Yellowish | 2 | 1 | **5** | 0 | 0 |
+| Dead | 0 | 0 | 0 | **2** | 0 |
+| Mismanaged | 1 | 1 | 1 | 0 | **1** |
 
-Dari 762 sampel, 738 terklasifikasi benar dan 24 salah. Rincian kesalahan:
-Smallish → Healthy 9, Healthy → Smallish 8, Healthy → Yellowish 4, lalu
-Smallish → Yellowish, Yellowish → Healthy, dan Yellowish → Smallish
-masing-masing 1. Pola ini konsisten dengan karakter data: kekeliruan terbesar
-terjadi antara Healthy dan Smallish, dua kelas yang perbedaannya hanya ukuran
-tajuk, dan Smallish di-upscale dari bbox yang lebih kecil (median 50 px) sehingga
-detail pembedanya melembut. Keempat kesalahan Healthy → Yellowish menunjukkan
-warna tajuk yang menguning ringan bisa tertukar dengan variasi warna alami
-Healthy. Tidak ada sampel Dead yang salah, tetapi angka ini hanya berasal dari
-2 sampel.
+Dari 766 sampel uji, **739 terklasifikasi benar dan 27 salah** (96,48%).
+Kesalahan terbanyak tetap terjadi antara **Healthy ↔ Smallish** (9 + 7 = 16
+kesalahan). Pada kelas baru `Mismanaged` (n=4), hanya 1 terprediksi benar;
+tiga sisanya masing-masing salah diprediksi sebagai Healthy, Smallish, dan
+Yellowish. Ini mencerminkan dua batas nyata: jumlah sampel latih yang sangat
+kecil (19 pohon) serta kemiripan ukuran/tampilan bbox `Grass` dengan `Smallish`
+(median 50 px).
 
 ---
 
@@ -599,41 +604,39 @@ Healthy. Tidak ada sampel Dead yang salah, tetapi angka ini hanya berasal dari
 
 ### 10.1 Kinerja Swin-T
 
-Model mengenali Healthy (F1 0,982) dan Smallish (F1 0,924) dengan baik. Dua kelas
-ini menyumbang 752 dari 762 sampel uji, sehingga angka tersebut relatif stabil
-secara statistik. Kesalahan yang tersisa terutama berupa tertukarnya Smallish
-dengan Healthy, yang masuk akal: perbedaan keduanya adalah ukuran tajuk, dan
-Smallish di-upscale lebih agresif dari bbox yang lebih kecil (median 50 px
-menjadi 224 px) sehingga detail pembeda ikut melembut.
+Model mengenali Healthy (F1 0,9825) dan Smallish (F1 0,9194) dengan baik —
+hampir identik dengan run 4 kelas sebelumnya (0,9824 dan 0,9237). Dua kelas ini
+menyumbang 752 dari 766 sampel uji. Kesalahan yang tersisa terutama berupa
+tertukarnya Healthy dan Smallish, ditambah rendahnya F1 `Mismanaged` (0,3333;
+n=4 uji).
 
 ### 10.2 Apakah Penanganan Imbalance Berhasil?
 
-Sebagian. Weighted sampler memberi keuntungan kecil namun konsisten pada
-F1-macro (0,779 vs 0,753 di validasi) tanpa mengorbankan akurasi. Weighted loss
-tidak membantu dan membuat loss validasi naik. Yang paling berpengaruh justru
-keputusan **metrik**: memilih checkpoint berdasarkan F1-macro, bukan akurasi,
-mencegah model jatuh ke tebakan "semua Healthy" — perbedaan yang terlihat jelas
-antara R1 (akurasi 0,946, F1 0,459) dan R5 (akurasi 0,965, F1 0,779).
+Ya untuk *weighted sampler*. Pada 5 kelas, `r5_sampler` unggul jelas di
+validation (0,7947 vs 0,7238 untuk `r2_all`, +0,0709) sekaligus meraih akurasi
+validation tertinggi (0,9700). Weighted loss tidak membantu (0,7219) dan
+menaikkan loss validasi ke 0,4015. Pemilihan checkpoint berbasis F1-macro tetap
+krusial untuk menghindari tebakan dominan Healthy seperti pada R1 (akurasi
+0,9530, F1 0,3737).
 
 ### 10.3 Keterbatasan
 
-1. **Dead hanya 2 sampel uji dan 6 sampel latih.** F1 = 1,0 pada test tidak
-   bermakna secara statistik; ini hasil dari 2 sampel. Angka tersebut tidak
-   boleh diklaim sebagai performa model pada pohon mati.
-2. **Yellowish hanya 8 sampel uji.** Precision 0,50 berarti separuh prediksi
-   Yellowish salah. Satu-dua sampel dapat menggeser angka ini secara besar.
-3. **Mismanaged tidak ada di data.** Model empat kelas; kelas kelima tidak dapat
-   dievaluasi karena tidak ada satu anotasi pun pada rilis MOPAD yang dipakai.
-4. **Tumpang tindih piksel antar-pohon** (median 21% luas crop dengan crop latih
-   terdekat) adalah sifat dataset. Yang dijamin split adalah tidak ada pohon yang
-   dipakai dua kali.
-5. **Tiga seed, bukan banyak.** Konfigurasi terpilih dilatih ulang dengan seed
-   43 dan 44 (konfigurasi identik). Val macro-F1: 0,779 / 0,794 / 0,785 tanpa
-   TTA (rata-rata 0,786, simpangan baku 0,007) dan 0,833 / 0,794 / 0,775 dengan
-   TTA. Selisih antar-konfigurasi di bawah ~0,015 karena itu tidak dapat
-   dibedakan dari noise. Ensemble tiga seed tidak mengalahkan model tunggal
-   terbaik (0,816 vs 0,833), sehingga tidak dipakai. Rincian:
-   `outputs/reports/eksperimen_ensemble.md`.
+1. **Dead hanya 2 sampel uji dan 6 sampel latih.** F1 = 0,8000 pada test berasal
+   dari **2 true positive dan 1 false positive** (`Healthy → Dead`), sehingga
+   tidak bermakna secara statistik.
+2. **Mismanaged berasal dari pemetaan label `Grass` (27 pohon unik).** Hanya
+   19 pohon latih dan 4 uji; median bbox (50 × 50 px) nyaris sama dengan
+   `Smallish` (50 × 51 px). Pada test set hanya 1 dari 4 sampel terprediksi benar
+   (F1 0,3333).
+3. **Yellowish hanya 8 sampel uji** (F1 0,5882).
+4. **Tumpang tindih piksel antar-pohon** (median ~21% luas crop) adalah sifat
+   dataset. Yang dijamin split adalah tidak ada pohon yang dipakai dua kali.
+5. **Varians antar-seed tinggi dan uji resolusi belum diulang.** Tiga seed
+   baseline pada dataset 5 kelas menghasilkan simpangan baku **σ = 0,0200**
+   tanpa TTA dan **σ = 0,0204** dengan TTA (Bagian 10.5), sehingga selisih
+   antar-konfigurasi di bawah ~0,02 sulit dibedakan dari noise. Ablasi
+   augmentasi dan *decoupled* sudah dijalankan ulang untuk 5 kelas (seed 42);
+   uji resolusi 384 px belum diulang.
 6. **Dataset hanya dari tiga ortomosaik.** Generalisasi ke kebun, kamera, atau
    ketinggian terbang lain belum diuji.
 
@@ -644,68 +647,94 @@ antara R1 (akurasi 0,946, F1 0,459) dan R5 (akurasi 0,965, F1 0,779).
 TTA flip horizontal dipilih dari validation set, **bukan** dari test. Namun
 pemilihan itu punya kelemahan yang perlu dinyatakan terbuka.
 
-**Angka yang mendasari pilihan.** Tanpa TTA, val macro-F1 seed 42 = 0,7793.
-Dengan TTA flip-H = 0,8329; flip vertikal saja 0,7913; gabungan keduanya 0,8088.
-Jadi TTA-H menang +0,0536 di seed 42. Kedua angka utama dihitung ulang dari
-checkpoint untuk laporan ini (`outputs/reports/eksperimen_tta.md`).
+**Angka yang mendasari pilihan (5 kelas, seed 42, 766 sampel val).** Tanpa TTA,
+val F1-macro = **0,7947**; dengan TTA flip-H = **0,8065** (selisih +0,0118),
+dengan akurasi validasi tetap 0,9700 (743/766 benar) di kedua varian. Sumber
+angka: `outputs/reports/eval_val_tanpa_tta.md`,
+`outputs/reports/eval_val_tta_h.md`, serta confusion matrix
+[`eval_cm_val_tanpa_tta.png`](../outputs/figures/eval_cm_val_tanpa_tta.png) dan
+[`eval_cm_val_tta_h.png`](../outputs/figures/eval_cm_val_tta_h.png). Varian TTA
+lain (flip vertikal, gabungan) belum diuji untuk 5 kelas, dan pada test set 5
+kelas hanya dilakukan **satu kali evaluasi** (dengan TTA flip-H) sehingga angka
+test tanpa TTA tidak tersedia.
 
-**Dekomposisi per kelas — sumber keuntungannya.** Hampir seluruh kenaikan berasal
-dari kelas Yellowish, yang hanya punya 8 sampel di val:
+**Dekomposisi per kelas — sumber keuntungannya.**
 
 | Kelas | n | F1 tanpa TTA | F1 dengan TTA | Selisih | Andil ke macro-F1 |
 |---|---:|---:|---:|---:|---:|
-| Healthy | 627 | 0,9816 | 0,9824 | +0,0008 | +0,0002 |
-| Smallish | 125 | 0,9134 | 0,9206 | +0,0072 | +0,0018 |
-| Yellowish | 8 | 0,5556 | 0,7619 | +0,2063 | **+0,0516** |
-| Dead | 2 | 0,6667 | 0,6667 | 0,0000 | 0,0000 |
+| Healthy | 627 | 0,9848 | 0,9848 | 0,0000 | 0,0000 |
+| Smallish | 125 | 0,9255 | 0,9249 | −0,0006 | −0,0001 |
+| Yellowish | 8 | 0,7059 | 0,7059 | 0,0000 | 0,0000 |
+| Dead | 2 | 0,5000 | 0,6667 | +0,1667 | **+0,0333** |
+| Mismanaged | 4 | 0,8571 | 0,7500 | −0,1071 | −0,0214 |
 
-Recall Yellowish naik dari 5/8 menjadi 8/8. Dibagi empat kelas, itu menyumbang
-**96% dari total kenaikan**. Artinya "TTA menaikkan macro-F1 +0,054" secara
-teknis benar, tetapi isinya adalah **tiga gambar menguning yang kebetulan menjadi
-benar**, bukan perbaikan yang menyebar ke semua kelas.
+Dari confusion matrix validasi, **recall kedua kelas langka itu tidak berubah**
+(`Dead` tetap 1/2 = 50,0%; `Mismanaged` tetap 3/4 = 75,0%; `Yellowish` tetap
+6/8 = 75,0%). Selisih +0,0118 seluruhnya berasal dari pergeseran **false
+positive**:
 
-**Kenapa angka itu rapuh.** Val hanya memuat **8 Yellowish dan 2 Dead**. Satu
-sampel Dead yang berubah prediksi menggeser F1 kelas Dead dari 1,0 ke 0,0, yaitu
-**0,25 poin macro-F1** — sekitar 34 kali simpangan baku antar-seed (0,0074). Satu
-sampel Yellowish menggeser sekitar 0,045. Jadi kenaikan +0,0536 pada seed 42
-setara dengan satu-dua sampel yang kebetulan cocok dengan TTA.
+- 1 sampel `Mismanaged` yang sebelumnya salah diprediksi sebagai **`Dead`**
+  berpindah menjadi prediksi **`Yellowish`**, sehingga false positive `Dead`
+  turun 1 → 0 (precision `Dead`: 0,5000 → 1,0000; andil macro-F1 **+0,0333**).
+- 1 sampel `Healthy` yang sebelumnya salah diprediksi sebagai `Yellowish`
+  berpindah menjadi prediksi **`Mismanaged`**, sehingga false positive
+  `Mismanaged` naik 0 → 1 (precision `Mismanaged`: 1,0000 → 0,7500; andil
+  macro-F1 **−0,0214**).
 
-**Bukti dari dua seed lain.** Pada konfigurasi identik, TTA memberi +0,0536
-(seed 42), 0,0000 (seed 43), dan −0,0104 (seed 44). Rata-rata +0,0144 dengan
-simpangan baku 0,0343 — lebih besar dari rata-ratanya. Di test, TTA hanya mengubah
-2 dari 762 prediksi (+0,0094). Kesimpulan jujur: **TTA dipertahankan karena
-(a) rata-ratanya positif, (b) dipilih sebelum test, dan (c) tidak menambah biaya,
-bukan karena terbukti unggul.**
+*(Selain itu, 1 `Healthy → Smallish` menjadi benar dan 1 `Smallish → Healthy`
+bertambah sehingga total prediksi benar tetap 743/766.)* Artinya "TTA menaikkan
+macro-F1" secara teknis benar, tetapi isinya adalah pergeseran satu-dua false
+positive pada kelas langka, bukan perbaikan recall yang merata.
+
+**Kenapa angka itu rapuh.** Val hanya memuat 8 Yellowish, 4 Mismanaged, dan 2
+Dead. Satu sampel Dead menggeser F1 kelas Dead sebesar 0,1667 → **0,0333 poin
+macro-F1**; satu sampel Mismanaged menggeser **0,0214 poin**. Selisih TTA
+(+0,0118) lebih kecil dari efek satu sampel pada kelas langka.
 
 **Keputusan protokol.** TTA-H tetap dipakai untuk angka final dan API. Alternatif
-yang lebih konservatif — melaporkan tanpa TTA (0,8750) — juga sah dan sudah
+yang lebih konservatif — melaporkan tanpa TTA (val 0,7947) — juga sah dan
 disediakan di Tabel 5b. Yang **tidak** boleh dilakukan adalah memilih varian TTA
 atau model berdasarkan test; itu tidak terjadi di sini (semua pilihan memakai val).
 
-**Keterbatasan bukti.** Checkpoint seed 43 dan 44 dihapus (masing-masing ±106 MB)
-sehingga angka val ketiga seed tidak dapat dihitung ulang tanpa melatih ulang
-konfigurasi R5 dengan seed tersebut (`--skema all --sampler --seed 43/44`).
-Angka seed 42 dapat dihitung ulang kapan saja karena `r5_sampler.pt` tersedia.
+**Keterbatasan bukti (3 seed, 5 kelas).** Saat diuji lintas tiga seed
+(42/43/44, validation 766 pohon), **TTA flip-H tidak memberikan keuntungan
+rata-rata**:
 
-### 10.5 Eksperimen Lanjutan: Varians Seed dan Resolusi Input
+| Seed | Run | Tanpa TTA | TTA flip-H | Selisih |
+|---|---|---:|---:|---:|
+| 42 | `r5_sampler` | 0,7947 | 0,8065 | +0,0118 |
+| 43 | `r6_seed43` | 0,8045 | 0,7680 | −0,0365 |
+| 44 | `r7_seed44` | 0,7660 | 0,7754 | +0,0094 |
+| **Rata-rata ± sd** | — | **0,7884 ± 0,0200** | **0,7833 ± 0,0204** | **−0,0051 ± 0,0272** |
 
-Dua pertanyaan lanjutan diuji setelah evaluasi test set, memakai validation set
-saja.
+Pada seed 43, F1 `Mismanaged` turun 0,7500 → 0,5714 (n = 4) sehingga menarik
+macro-F1 turun −0,0365. Rincian lengkap ada di `outputs/reports/eksperimen_tta.md`.
+Semua checkpoint (`r5_sampler.pt`, `r6_seed43.pt`, `r7_seed44.pt`) tersedia di
+mesin lokal untuk dihitung ulang.
 
-**Varians antar-seed.** Konfigurasi R5 dilatih ulang dengan seed 43 dan 44.
-Macro-F1 validasi: 0,7793 (seed 42), 0,7940 (43), 0,7853 (44) tanpa TTA;
-rata-rata 0,7862 dengan simpangan baku 0,0074. Ensemble rata-rata softmax ketiga
-model memberi 0,8076–0,8163, masih di bawah model tunggal terbaik dengan TTA
-(0,8329), sehingga ensemble tidak dipakai. Keuntungan TTA juga tidak seragam
-antar-seed (+0,054 / 0,000 / −0,010); di test set +0,0094.
+### 10.5 Eksperimen Lanjutan: Varians Seed dan Ensemble (5 kelas)
 
-**Resolusi input 384 px.** Crop 384 dibuat ulang dari tile asli. Model yang
-dilatih pada 224 lalu diuji pada 384 jatuh ke macro-F1 0,35 — model harus
-dilatih pada resolusi yang dipakai, karena grid patch 96×96 tidak sepadan
-dengan window 7×7. Crop 384 yang diperkecil ke 224 memberi 0,759, setara crop
-224 (0,779). Latih ulang penuh pada 384 px belum selesai (mesin kehabisan
-memori); perintah dan kriteria penerimaannya ada di
-`outputs/reports/eksperimen_resolusi.md`.
+Konfigurasi baseline `r5_sampler` diulang dengan seed 43 (`r6_seed43`) dan
+seed 44 (`r7_seed44`), lalu ketiganya digabung dengan rata-rata softmax (TTA
+flip-H) pada **validation set (766 pohon)**. Sumber angka:
+`outputs/reports/eksperimen_ensemble.md`.
+
+| Model | Epoch terbaik | Akurasi val | F1-macro val (TTA) | F1-weighted val |
+|---|---:|---:|---:|---:|
+| `r5_sampler` (seed 42) | 18/20 | 0,9700 | **0,8065** | 0,9701 |
+| `r6_seed43` (seed 43) | 12/17 | 0,9661 | 0,7680 | 0,9667 |
+| `r7_seed44` (seed 44) | 11/16 | 0,9700 | 0,7754 | 0,9702 |
+| **Ensemble 3 seed** | — | **0,9713** | 0,7845 | **0,9718** |
+
+F1 per kelas ensemble 3 seed (validation, TTA flip-H): Healthy **0,9856**,
+Smallish **0,9370**, Yellowish 0,6667, Dead 0,6667, Mismanaged 0,6667.
+
+**Pembacaan.** Ensemble 3 seed meraih akurasi (0,9713) dan F1-weighted (0,9718)
+tertinggi di validation serta sedikit melampaui rata-rata TTA model tunggal
+(0,7845 vs 0,7833), tetapi tetap di bawah seed 42 tunggal (0,8065) karena noise
+pada kelas langka. Simpangan baku baseline antar-seed adalah **0,0200** tanpa
+TTA dan **0,0204** dengan TTA. Uji resolusi input lebih tinggi (mis. 384 px)
+belum diulang pada dataset 5 kelas.
 
 ---
 
@@ -719,7 +748,7 @@ pembanding yang dapat diklaim.
 |---|---|---|
 | ResNet-50 (He et al., 2016) | CNN residual 50 layer, 25,6 juta parameter, induktif bias lokal kuat | Kuat pada dataset kecil karena bias konvolusi; namun tidak punya atensi global, sehingga pola tajuk yang tersebar bisa kurang tertangkap |
 | EfficientNet-B0 (Tan & Le, 2019) | Penskalaan majemuk, 5,3 juta parameter, sangat efisien | Biaya komputasi paling rendah; kapasitas lebih kecil sehingga kelas langka berisiko lebih sulit dipisahkan |
-| ViT-Base (Dosovitskiy et al., 2021) | Transformer murni, 86 juta parameter, atensi global penuh | Butuh data lebih banyak; pada 3.553 crop latih berisiko overfitting lebih tinggi daripada Swin-T |
+| ViT-Base (Dosovitskiy et al., 2021) | Transformer murni, 86 juta parameter, atensi global penuh | Butuh data lebih banyak; pada 3.572 crop latih berisiko overfitting lebih tinggi daripada Swin-T |
 | Swin-T (Liu et al., 2021) | Atensi jendela bergeser, hierarkis, 28 juta parameter | Kompromi: atensi lokal yang efisien dan hierarki fitur, cocok untuk objek berukuran sedang seperti tajuk pohon |
 
 Literatur terkait dataset ini juga mendukung pilihan berbasis Transformer:
@@ -734,17 +763,23 @@ itu, perbandingan angka antar-penelitian tidak bermakna.
 
 ## 12. Kesimpulan
 
-1. Transfer learning Swin-T dengan head empat kelas mencapai akurasi 0,9685 dan
-   F1-macro 0,8844 pada 762 pohon uji (TTA flip horizontal).
-2. Fine-tuning seluruh model mengalahkan skema head-saja dan stage-4 secara
-   jelas; head-saja menghasilkan akurasi tinggi tetapi F1-macro rendah.
-3. Weighted sampler adalah teknik penanganan imbalance yang paling efektif di
-   antara yang diuji; weighted loss tidak memberi keuntungan pada F1.
+1. Transfer learning Swin-T dengan head **lima kelas** mencapai akurasi
+   **0,9648**, F1-macro **0,7247**, dan F1-weighted **0,9642** pada 766 pohon uji
+   (TTA flip horizontal; dievaluasi sekali setelah pemilihan dari validation).
+   Sebagai pembanding, run 4 kelas sebelumnya mencapai akurasi 0,9685 dan
+   F1-macro 0,8844.
+2. Fine-tuning seluruh model mengalahkan skema head-saja (0,3737) dan stage-4
+   (0,5007) secara jelas; head-saja menghasilkan akurasi tinggi (0,9530) tetapi
+   F1-macro rendah.
+3. Weighted sampler (`r5_sampler`, val F1 0,7947) adalah teknik penanganan
+   imbalance yang paling efektif di antara yang diuji; weighted loss (0,7219)
+   tidak memberi keuntungan pada F1.
 4. Pemilihan model berdasarkan F1-macro, bukan akurasi, merupakan keputusan
    metodologis yang paling berpengaruh pada hasil.
-5. Dataset MOPAD yang dipakai tidak memuat kelas Mismanaged, dan kelas Dead serta
-   Yellowish terlalu sedikit untuk evaluasi yang kuat. Kedua hal ini dibatasi dan
-   dilaporkan secara eksplisit, bukan disamarkan.
+5. Penambahan `Mismanaged` melalui pemetaan `Grass` (27 pohon unik)
+   menunjukkan batas data nyata: kelas minoritas (`Mismanaged` n=4, `Dead` n=2,
+   `Yellowish` n=8 di test) terlalu sedikit untuk evaluasi yang stabil dan
+   menurunkan F1-macro secara drastis meski `Healthy` dan `Smallish` tetap kuat.
 6. Pembagian data harus dilakukan per pohon unik, bukan per tile, karena tile
    MOPAD saling bergeser hanya beberapa piksel.
 
@@ -787,26 +822,43 @@ itu, perbandingan angka antar-penelitian tidak bermakna.
 | `src/preprocess.py` | crop RoI + resize 224 (FR-05, FR-06) |
 | `src/eda.py` | EDA distribusi, imbalance, bbox (FR-09..FR-13) |
 | `src/dataset.py` | Dataset, augmentasi, normalisasi, DataLoader (FR-07, FR-17) |
-| `src/model.py` | Swin-T + head 4 kelas + skema unfreeze (FR-14..FR-16) |
+| `src/model.py` | Swin-T + head 5 kelas (`config.JUMLAH_KELAS`) + skema unfreeze (FR-14..FR-16) |
 | `src/train.py` | loop pelatihan, checkpoint, early stop, tahap decoupled (FR-19..FR-21) |
 | `src/evaluate.py` | metrik, confusion matrix, laporan per kelas (FR-22..FR-25) |
+| `src/inference.py` | prediksi TTA (dipakai evaluasi dan API) |
+| `src/ensemble.py` | ensemble beberapa checkpoint (eksperimen lanjutan) |
 
 ## Lampiran B — Reproduksi
 
 ```bash
 uv sync                                        # environment (torch CUDA 12.8)
 uv run python -m src.audit                     # audit dataset
-uv run python -m src.split                     # split per pohon
+uv run python -m src.split --seed 42           # split per pohon (5 kelas)
+uv run python -m src.split --cek               # verifikasi 0 pohon lintas split
 uv run python -m src.preprocess                # crop RoI 224x224
+uv run python -m src.preprocess --cek          # verifikasi 5.104 crop
 uv run python -m src.eda                       # EDA
-uv run python -m src.train --skema all --lr 1e-4 --sampler --nama r5_sampler
-uv run python -m src.evaluate --ckpt outputs/models/r5_sampler.pt --nama final
+
+# lima konfigurasi eksperimen (Tabel 4)
+uv run python -m src.train --nama r1_head    --skema head   --lr 1e-4 --aug sedang --jitter penuh --seed 42
+uv run python -m src.train --nama r2_all     --skema all    --lr 1e-4 --aug sedang --jitter penuh --seed 42
+uv run python -m src.train --nama r3_stage4  --skema stage4 --lr 5e-5 --aug sedang --jitter penuh --seed 42
+uv run python -m src.train --nama r4_wloss   --skema all    --lr 1e-4 --weighted-loss --aug sedang --jitter penuh --seed 42
+uv run python -m src.train --nama r5_sampler --skema all    --lr 1e-4 --sampler --aug sedang --jitter penuh --seed 42
+
+# studi sensitivitas TTA di validation (Tabel 5b)
+uv run python -m src.evaluate --ckpt outputs/models/r5_sampler.pt --nama val_tanpa_tta --split val
+uv run python -m src.evaluate --ckpt outputs/models/r5_sampler.pt --nama val_tta_h --split val --tta
+
+# evaluasi test set sekali (Tabel 5–7)
+uv run python -m src.evaluate --ckpt outputs/models/r5_sampler.pt --nama final --tta
 ```
 
 ## Lampiran C — Notebook
 
 | Notebook | Isi |
 |---|---|
+| `notebooks/00_alur_lengkap_colab.ipynb` | alur lengkap end-to-end di Google Colab (T4 GPU) |
 | `notebooks/01_audit_split_eda.ipynb` | audit → split → crop → EDA |
 | `notebooks/02_pelatihan.ipynb` | lima eksperimen, kurva, justifikasi |
 | `notebooks/03_evaluasi.ipynb` | evaluasi test set, confusion matrix, diskusi |

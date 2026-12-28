@@ -27,6 +27,7 @@ const WARNA_KELAS: Record<string, string> = {
   Smallish: "var(--color-beri-kecil)",
   Yellowish: "var(--color-beri-kuning)",
   Dead: "var(--color-beri-mati)",
+  Mismanaged: "var(--color-beri-terbengkalai)",
 };
 
 /** Ciri singkat tiap kelas, dipakai sebagai penjelas di bawah hasil. */
@@ -35,6 +36,7 @@ const CIRI_KELAS: Record<string, string> = {
   Smallish: "Tajuk lebih kecil dari pohon sekitarnya, pertumbuhan terhambat.",
   Yellowish: "Daun pucat atau menguning, biasanya tanda kekurangan hara.",
   Dead: "Tajuk gundul atau cokelat, pohon tidak lagi tumbuh.",
+  Mismanaged: "Pohon kurang terawat, dikelilingi atau tertutup gulma dan rumput lebat.",
 };
 
 const LABEL_KELAS: Record<string, string> = {
@@ -42,6 +44,7 @@ const LABEL_KELAS: Record<string, string> = {
   Smallish: "Tajuk kecil",
   Yellowish: "Daun menguning",
   Dead: "Mati",
+  Mismanaged: "Kurang terawat",
 };
 
 const LANGKAH = ["Pilih citra", "Lihat hasil", "Checkpoint"];
@@ -514,7 +517,15 @@ export default function Home() {
                 Hasil muncul di sini setelah citra diklasifikasikan.
               </p>
               <ul className="mt-5 space-y-3 border-t border-kebun-tunas pt-5">
-                {(["Healthy", "Smallish", "Yellowish", "Dead"] as const).map(
+                {(
+                  [
+                    "Healthy",
+                    "Smallish",
+                    "Yellowish",
+                    "Dead",
+                    "Mismanaged",
+                  ] as const
+                ).map(
                   (k) => (
                     <li key={k} className="flex items-start gap-3">
                       <span
@@ -735,25 +746,26 @@ export default function Home() {
           <div>
             <dt className="font-medium text-kebun-arang">Model final</dt>
             <dd>
-              Swin-T, seluruh layer dilatih, weighted sampler, epoch 6. Dipilih
-              dari validation (macro-F1 0,7793), bukan dari test.
+              Swin-T 5 kelas, seluruh layer dilatih, weighted sampler, epoch 18.
+              Dipilih dari validation (macro-F1 0,7947 tanpa TTA; 0,8065 dengan
+              TTA flip-H), bukan dari test.
             </dd>
           </div>
           <div>
             <dt className="font-medium text-kebun-arang">
-              Hasil test (762 pohon)
+              Hasil test (766 pohon)
             </dt>
             <dd>
-              Akurasi 0,9685 · F1 macro 0,8844 · F1 weighted 0,9692, dengan TTA
-              flip horizontal (tanpa TTA: 0,9659 dan 0,8750). TTA hanya mengubah
-              2 dari 762 prediksi.
+              Akurasi 0,9648 · F1 macro 0,7247 · F1 weighted 0,9642, dengan TTA
+              flip horizontal (dievaluasi sekali setelah pemilihan di validation).
             </dd>
           </div>
           <div>
             <dt className="font-medium text-kebun-arang">Per kelas</dt>
             <dd>
-              Healthy F1 0,982 (n=627) · Smallish 0,924 (n=125) · Yellowish
-              0,632 (n=8) · Dead tidak terukur (n=2). Kesalahan tersering
+              Healthy F1 0,9825 (n=627) · Smallish 0,9194 (n=125) · Yellowish
+              0,5882 (n=8) · Dead tidak terukur (0,8000; n=2) · Mismanaged
+              0,3333 (n=4, dipetakan dari label Grass). Kesalahan tersering
               Healthy ↔ Smallish.
             </dd>
           </div>
@@ -761,8 +773,7 @@ export default function Home() {
             <dt className="font-medium text-kebun-arang">Augmentasi</dt>
             <dd>
               Model final memakai preset <code>sedang</code> (flip, rotasi ±15°,
-              color jitter). Preset <code>kuat</code> lebih baik di validation
-              (3 seed) tetapi belum dipakai di aplikasi.
+              color jitter p=1).
             </dd>
           </div>
           <div>

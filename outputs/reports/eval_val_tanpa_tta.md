@@ -1,7 +1,7 @@
 # Evaluasi Validasi Set — val_tanpa_tta
 
 Checkpoint: `outputs\models\r5_sampler.pt`  
-Skema unfreeze: `all` · epoch terbaik: 6 (val F1 macro 0.7793)  
+Skema unfreeze: `all` · epoch terbaik: 18 (val F1 macro 0.7947)  
 Split: `val`  
 TTA: tidak dipakai
 
@@ -9,23 +9,24 @@ TTA: tidak dipakai
 
 | Metrik | Nilai |
 |---|---:|
-| Akurasi | 0.9646 |
-| Precision macro | 0.8462 |
-| Recall macro | 0.7577 |
-| **F1 macro** | **0.7793** |
-| Precision weighted | 0.9663 |
-| Recall weighted | 0.9646 |
-| F1 weighted | 0.9651 |
-| Jumlah sampel val | 762 |
+| Akurasi | 0.9700 |
+| Precision macro | 0.8126 |
+| Recall macro | 0.7850 |
+| **F1 macro** | **0.7947** |
+| Precision weighted | 0.9709 |
+| Recall weighted | 0.9700 |
+| F1 weighted | 0.9703 |
+| Jumlah sampel val | 766 |
 
 ## Per kelas (FR-24)
 
 | Kelas | n val | Precision | Recall | F1 |
 |---|---:|---:|---:|---:|
-| Healthy | 627 | 0.9855 | 0.9777 | 0.9816 |
-| Smallish | 125 | 0.8992 | 0.9280 | 0.9134 |
-| Yellowish | 8 | 0.5000 | 0.6250 | 0.5556 |
-| Dead | 2 | 1.0000 | 0.5000 | 0.6667 |
+| Healthy | 627 | 0.9887 | 0.9809 | 0.9848 |
+| Smallish | 125 | 0.9077 | 0.9440 | 0.9255 |
+| Yellowish | 8 | 0.6667 | 0.7500 | 0.7059 |
+| Dead | 2 | 0.5000 | 0.5000 | 0.5000 |
+| Mismanaged | 4 | 1.0000 | 0.7500 | 0.8571 |
 
 ![Confusion matrix](../figures/eval_cm_val_tanpa_tta.png)
 

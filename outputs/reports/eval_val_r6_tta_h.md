@@ -1,33 +1,34 @@
-# Evaluasi Validasi Set — val_r_jit_ringan_s44
+# Evaluasi Validasi Set — val_r6_tta_h
 
-Checkpoint: `outputs\models\r_jit_ringan_s44.pt`  
-Skema unfreeze: `all` · epoch terbaik: 4 (val F1 macro 0.7794)  
+Checkpoint: `outputs\models\r6_seed43.pt`  
+Skema unfreeze: `all` · epoch terbaik: 12 (val F1 macro 0.8045)  
 Split: `val`  
-TTA: tidak dipakai
+TTA: flip horizontal (rata-rata 2 pandangan)
 
 ## Metrik keseluruhan (FR-23)
 
 | Metrik | Nilai |
 |---|---:|
-| Akurasi | 0.9659 |
-| Precision macro | 0.8367 |
-| Recall macro | 0.7857 |
-| **F1 macro** | **0.7794** |
-| Precision weighted | 0.9701 |
-| Recall weighted | 0.9659 |
-| F1 weighted | 0.9673 |
-| Jumlah sampel val | 762 |
+| Akurasi | 0.9661 |
+| Precision macro | 0.8260 |
+| Recall macro | 0.7603 |
+| **F1 macro** | **0.7680** |
+| Precision weighted | 0.9690 |
+| Recall weighted | 0.9661 |
+| F1 weighted | 0.9667 |
+| Jumlah sampel val | 766 |
 
 ## Per kelas (FR-24)
 
 | Kelas | n val | Precision | Recall | F1 |
 |---|---:|---:|---:|---:|
-| Healthy | 627 | 0.9840 | 0.9809 | 0.9824 |
-| Smallish | 125 | 0.9344 | 0.9120 | 0.9231 |
-| Yellowish | 8 | 0.4286 | 0.7500 | 0.5455 |
+| Healthy | 627 | 0.9919 | 0.9745 | 0.9831 |
+| Smallish | 125 | 0.8881 | 0.9520 | 0.9189 |
+| Yellowish | 8 | 0.5833 | 0.8750 | 0.7000 |
 | Dead | 2 | 1.0000 | 0.5000 | 0.6667 |
+| Mismanaged | 4 | 0.6667 | 0.5000 | 0.5714 |
 
-![Confusion matrix](../figures/eval_cm_val_r_jit_ringan_s44.png)
+![Confusion matrix](../figures/eval_cm_val_r6_tta_h.png)
 
 ## Catatan pembacaan
 

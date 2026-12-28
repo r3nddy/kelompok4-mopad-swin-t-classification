@@ -43,6 +43,7 @@ WARNA_KELAS = {
     "Smallish": "#eb6834",
     "Yellowish": "#eda100",
     "Dead": "#e34948",
+    "Mismanaged": "#7b52ab",
 }
 SURFACE = "#fcfcfb"
 TEKS_UTAMA = "#0b0b0b"

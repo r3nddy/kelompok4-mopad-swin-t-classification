@@ -3,48 +3,56 @@
   "checkpoint": {
     "path": "outputs\\models\\r5_sampler.pt",
     "skema": "all",
-    "epoch": 6,
-    "f1_macro_val": 0.7792983293021118,
-    "tta": true
+    "epoch": 18,
+    "f1_macro_val": 0.7946606472853353,
+    "tta": true,
+    "split": "test"
   },
   "metrik": {
-    "jumlah_sampel": 762,
-    "akurasi": 0.9685,
-    "precision_macro": 0.8642,
-    "recall_macro": 0.9127,
-    "f1_macro": 0.8844,
-    "precision_weighted": 0.9702,
-    "recall_weighted": 0.9685,
-    "f1_weighted": 0.9692
+    "jumlah_sampel": 766,
+    "akurasi": 0.9648,
+    "precision_macro": 0.726,
+    "recall_macro": 0.7542,
+    "f1_macro": 0.7247,
+    "precision_weighted": 0.9643,
+    "recall_weighted": 0.9648,
+    "f1_weighted": 0.9642
   },
   "per_kelas": [
     {
       "kelas": "Healthy",
-      "precision": 0.984,
-      "recall": 0.9809,
-      "f1": 0.9824,
+      "precision": 0.9809,
+      "recall": 0.9841,
+      "f1": 0.9825,
       "n_test": 627
     },
     {
       "kelas": "Smallish",
-      "precision": 0.9274,
-      "recall": 0.92,
-      "f1": 0.9237,
+      "precision": 0.9268,
+      "recall": 0.912,
+      "f1": 0.9194,
       "n_test": 125
     },
     {
       "kelas": "Yellowish",
-      "precision": 0.5455,
-      "recall": 0.75,
-      "f1": 0.6316,
+      "precision": 0.5556,
+      "recall": 0.625,
+      "f1": 0.5882,
       "n_test": 8
     },
     {
       "kelas": "Dead",
-      "precision": 1.0,
+      "precision": 0.6667,
       "recall": 1.0,
-      "f1": 1.0,
+      "f1": 0.8,
       "n_test": 2
+    },
+    {
+      "kelas": "Mismanaged",
+      "precision": 0.5,
+      "recall": 0.25,
+      "f1": 0.3333,
+      "n_test": 4
     }
   ]
 }

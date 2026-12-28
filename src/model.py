@@ -1,4 +1,4 @@
-"""Model Swin Transformer Tiny + head 4 kelas (FR-14, FR-15, FR-16).
+"""Model Swin Transformer Tiny + head klasifikasi sawit (FR-14, FR-15, FR-16).
 
 Backbone memakai bobot pra-latih ImageNet dari torchvision
 (``Swin_T_Weights.IMAGENET1K_V1``); arsitektur tidak dibangun dari nol.
@@ -40,7 +40,7 @@ def buat_model(
     """Membangun Swin-T dengan head baru dan skema pembekuan yang dipilih.
 
     Argumen:
-        jumlah_kelas: Jumlah kelas output (4 untuk dataset ini).
+        jumlah_kelas: Jumlah kelas output (mengikuti ``config.JUMLAH_KELAS``).
         skema: Salah satu ``head``, ``stage4``, atau ``all``.
         pretrained: Jika False, bobot acak. Dipakai untuk tes tanpa unduh.
 

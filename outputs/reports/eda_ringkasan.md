@@ -2,11 +2,11 @@
 
 ## Distribusi kelas per split (FR-09)
 
-| Split | Healthy | Smallish | Yellowish | Dead | Total |
-|---|---:|---:|---:|---:|---:|
-| train | 2925 | 582 | 40 | 6 | 3553 |
-| val | 627 | 125 | 8 | 2 | 762 |
-| test | 627 | 125 | 8 | 2 | 762 |
+| Split | Healthy | Smallish | Yellowish | Dead | Mismanaged | Total |
+|---|---:|---:|---:|---:|---:|---:|
+| train | 2925 | 582 | 40 | 6 | 19 | 3572 |
+| val | 627 | 125 | 8 | 2 | 4 | 766 |
+| test | 627 | 125 | 8 | 2 | 4 | 766 |
 
 ## Rasio imbalance (FR-10)
 
@@ -20,10 +20,11 @@
 
 | Kelas | n | Lebar min | Lebar rata-rata | Lebar maks | Tinggi min | Tinggi rata-rata | Tinggi maks |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| Healthy | 2925 | 37 | 104.1 | 125 | 38 | 104.8 | 126 |
-| Smallish | 582 | 25 | 56.7 | 88 | 25 | 57.1 | 88 |
-| Yellowish | 40 | 37 | 88.2 | 125 | 37 | 88.7 | 126 |
+| Healthy | 2925 | 37 | 104.0 | 125 | 38 | 104.7 | 126 |
+| Smallish | 582 | 25 | 56.5 | 88 | 25 | 56.8 | 89 |
+| Yellowish | 40 | 37 | 87.2 | 125 | 37 | 87.8 | 126 |
 | Dead | 6 | 75 | 87.5 | 100 | 76 | 88.2 | 101 |
+| Mismanaged | 19 | 37 | 59.1 | 112 | 38 | 59.7 | 114 |
 
 ## Dampak ketidakseimbangan (FR-13)
 

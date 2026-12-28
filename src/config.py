@@ -23,22 +23,24 @@ SPLIT_FILES = {
     "val": "instances_val2017.json",
 }
 
-# Kategori asli MOPAD -> kelas proyek (PRD §3). Rilis yang dipakai hanya
-# memuat 4 kategori sawit; Mismanaged tidak ada di data.
+# Kategori asli MOPAD -> kelas proyek (PRD §3). Setelah verifikasi visual
+# (outputs/figures/verifikasi_grass_vs_palm.jpg dan _konteks.jpg), kategori
+# ``Grass`` (27 pohon unik) disepakati tim dipetakan ke ``Mismanaged`` karena
+# mayoritas bbox memuat pohon sawit kecil yang dikelilingi gulma/rumput lebat.
 KATEGORI_DIPAKAI = {
     "Dead": "Dead",
+    "Grass": "Mismanaged",
     "Healthy": "Healthy",
     "Small": "Smallish",
     "Yellow": "Yellowish",
 }
 
-# Vegetasi latar, bukan pohon sawit: dibuang dari label.
-KATEGORI_DIBUANG = {"Grass"}
+# Tidak ada kategori yang dibuang; semua 5 kategori MOPAD dipakai.
+KATEGORI_DIBUANG: set[str] = set()
 
-# Kelas proyek. Rilis MOPAD yang dipakai hanya punya 4 kategori sawit;
-# Mismanaged tidak ada satu anotasi pun, jadi tidak dimasukkan ke head.
-# Keputusan tim: 4 kelas, Mismanaged dijelaskan di laporan sebagai keterbatasan.
-NAMA_KELAS = ["Healthy", "Smallish", "Yellowish", "Dead"]
+# Kelas proyek (5 kelas). ``Mismanaged`` ditambahkan di akhir agar indeks
+# 0..3 tetap sama dengan eksperimen 4 kelas sebelumnya.
+NAMA_KELAS = ["Healthy", "Smallish", "Yellowish", "Dead", "Mismanaged"]
 
 UKURAN_INPUT = 224
 SEED = 42

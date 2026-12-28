@@ -1,29 +1,32 @@
 {
-  "jumlah_pohon": 5077,
+  "jumlah_pohon": 5104,
   "per_split": {
     "train": {
       "Dead": 6,
       "Healthy": 2925,
+      "Mismanaged": 19,
       "Smallish": 582,
       "Yellowish": 40
     },
     "val": {
       "Dead": 2,
       "Healthy": 627,
+      "Mismanaged": 4,
       "Smallish": 125,
       "Yellowish": 8
     },
     "test": {
       "Dead": 2,
       "Healthy": 627,
+      "Mismanaged": 4,
       "Smallish": 125,
       "Yellowish": 8
     }
   },
   "total_per_split": {
-    "train": 3553,
-    "val": 762,
-    "test": 762
+    "train": 3572,
+    "val": 766,
+    "test": 766
   },
   "rasio_imbalance": {
     "train": 487.5,
@@ -33,6 +36,7 @@
   "kelas": [
     "Dead",
     "Healthy",
+    "Mismanaged",
     "Smallish",
     "Yellowish"
   ],
