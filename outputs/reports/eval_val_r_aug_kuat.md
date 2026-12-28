@@ -1,7 +1,7 @@
 # Evaluasi Validasi Set — val_r_aug_kuat
 
 Checkpoint: `outputs\models\r_aug_kuat.pt`  
-Skema unfreeze: `all` · epoch terbaik: 5 (val F1 macro 0.8155)  
+Skema unfreeze: `all` · epoch terbaik: 16 (val F1 macro 0.7880)  
 Split: `val`  
 TTA: tidak dipakai
 
@@ -9,23 +9,24 @@ TTA: tidak dipakai
 
 | Metrik | Nilai |
 |---|---:|
-| Akurasi | 0.9646 |
-| Precision macro | 0.8580 |
-| Recall macro | 0.8502 |
-| **F1 macro** | **0.8155** |
-| Precision weighted | 0.9689 |
-| Recall weighted | 0.9646 |
-| F1 weighted | 0.9657 |
-| Jumlah sampel val | 762 |
+| Akurasi | 0.9661 |
+| Precision macro | 0.8349 |
+| Recall macro | 0.7789 |
+| **F1 macro** | **0.7880** |
+| Precision weighted | 0.9668 |
+| Recall weighted | 0.9661 |
+| F1 weighted | 0.9662 |
+| Jumlah sampel val | 766 |
 
 ## Per kelas (FR-24)
 
 | Kelas | n val | Precision | Recall | F1 |
 |---|---:|---:|---:|---:|
-| Healthy | 627 | 0.9855 | 0.9729 | 0.9791 |
-| Smallish | 125 | 0.9134 | 0.9280 | 0.9206 |
-| Yellowish | 8 | 0.5333 | 1.0000 | 0.6957 |
+| Healthy | 627 | 0.9809 | 0.9825 | 0.9817 |
+| Smallish | 125 | 0.9268 | 0.9120 | 0.9194 |
+| Yellowish | 8 | 0.6667 | 0.7500 | 0.7059 |
 | Dead | 2 | 1.0000 | 0.5000 | 0.6667 |
+| Mismanaged | 4 | 0.6000 | 0.7500 | 0.6667 |
 
 ![Confusion matrix](../figures/eval_cm_val_r_aug_kuat.png)
 

@@ -170,7 +170,10 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(
     title="API Klasifikasi Kesehatan Pohon Sawit",
-    description="Swin-T Tiny (ImageNet) untuk 4 kelas kondisi pohon sawit dari citra UAV.",
+    description=(
+        "Swin-T Tiny (ImageNet) untuk klasifikasi kondisi pohon sawit dari citra UAV "
+        "(mendukung checkpoint 4 kelas lama maupun 5 kelas dengan Mismanaged)."
+    ),
     version="1.0.0",
     lifespan=lifespan,
 )

@@ -95,7 +95,8 @@ def muat_pohon() -> list[Pohon]:
     """Menggabungkan anotasi train + val menjadi daftar pohon unik.
 
     Anotasi pada tile yang filenya tidak ada di disk dilewati (2196 tile train
-    tidak ikut terunduh). Kategori ``Grass`` dibuang karena bukan pohon sawit.
+    tidak ikut terunduh). Pemetaan kategori (termasuk ``Grass`` -> ``Mismanaged``)
+    mengikuti ``config.KATEGORI_DIPAKAI`` dan ``config.KATEGORI_DIBUANG``.
 
     Mengembalikan:
         Daftar ``Pohon`` unik, urut menurut ``pohon_id``.

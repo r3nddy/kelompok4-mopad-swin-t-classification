@@ -130,7 +130,9 @@ def laporan_per_kelas(y_asli: np.ndarray, y_pred: np.ndarray) -> list[dict]:
     return baris
 
 
-def gambar_confusion(y_asli: np.ndarray, y_pred: np.ndarray, nama: str) -> Path:
+def gambar_confusion(
+    y_asli: np.ndarray, y_pred: np.ndarray, nama: str, split: str = "test"
+) -> Path:
     """Menyimpan confusion matrix dalam dua panel: jumlah dan persen per baris."""
     cm = confusion_matrix(y_asli, y_pred, labels=list(range(config.JUMLAH_KELAS)))
     with np.errstate(invalid="ignore", divide="ignore"):
@@ -173,7 +175,9 @@ def gambar_confusion(y_asli: np.ndarray, y_pred: np.ndarray, nama: str) -> Path:
                     color="white" if nilai > ambang else TEKS_UTAMA,
                 )
 
-    fig.suptitle(f"Confusion matrix — test set ({nama})", color=TEKS_UTAMA, fontsize=12, x=0.01, ha="left")
+    fig.suptitle(
+        f"Confusion matrix — {split} set ({nama})", color=TEKS_UTAMA, fontsize=12, x=0.01, ha="left"
+    )
     fig.tight_layout()
     path = config.FIGURES_DIR / f"eval_cm_{nama}.png"
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -345,7 +349,7 @@ def evaluasi(
         nama_luaran = nama
     else:
         nama_luaran = f"val_{nama}"
-    path_cm = gambar_confusion(y_asli, y_pred, nama_luaran)
+    path_cm = gambar_confusion(y_asli, y_pred, nama_luaran, split=split)
     path_kurva = gambar_kurva(nama)
 
     info_ckpt = {

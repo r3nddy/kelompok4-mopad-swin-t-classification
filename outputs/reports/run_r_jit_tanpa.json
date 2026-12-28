@@ -10,12 +10,12 @@
   "aug": "sedang",
   "jitter": "tanpa",
   "epoch_maks": 20,
-  "epoch_dijalankan": 9,
-  "epoch_terbaik": 4,
-  "f1_macro_val_terbaik": 0.7814,
-  "acc_val_terbaik": 0.9724,
-  "parameter_dilatih": 27522430,
+  "epoch_dijalankan": 18,
+  "epoch_terbaik": 13,
+  "f1_macro_val_terbaik": 0.7612,
+  "acc_val_terbaik": 0.9687,
+  "parameter_dilatih": 27523199,
   "persen_parameter_dilatih": 100.0,
-  "waktu_detik": 290.5,
+  "waktu_detik": 597.6,
   "checkpoint": "outputs\\models\\r_jit_tanpa.pt"
 }

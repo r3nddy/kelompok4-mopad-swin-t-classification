@@ -1,0 +1,58 @@
+{
+  "nama": "val_r6_tanpa_tta",
+  "checkpoint": {
+    "path": "outputs\\models\\r6_seed43.pt",
+    "skema": "all",
+    "epoch": 12,
+    "f1_macro_val": 0.8044505354013485,
+    "tta": false,
+    "split": "val"
+  },
+  "metrik": {
+    "jumlah_sampel": 766,
+    "akurasi": 0.9674,
+    "precision_macro": 0.844,
+    "recall_macro": 0.8103,
+    "f1_macro": 0.8045,
+    "precision_weighted": 0.9705,
+    "recall_weighted": 0.9674,
+    "f1_weighted": 0.9682
+  },
+  "per_kelas": [
+    {
+      "kelas": "Healthy",
+      "precision": 0.9919,
+      "recall": 0.9745,
+      "f1": 0.9831,
+      "n_test": 627
+    },
+    {
+      "kelas": "Smallish",
+      "precision": 0.8947,
+      "recall": 0.952,
+      "f1": 0.9225,
+      "n_test": 125
+    },
+    {
+      "kelas": "Yellowish",
+      "precision": 0.5833,
+      "recall": 0.875,
+      "f1": 0.7,
+      "n_test": 8
+    },
+    {
+      "kelas": "Dead",
+      "precision": 1.0,
+      "recall": 0.5,
+      "f1": 0.6667,
+      "n_test": 2
+    },
+    {
+      "kelas": "Mismanaged",
+      "precision": 0.75,
+      "recall": 0.75,
+      "f1": 0.75,
+      "n_test": 4
+    }
+  ]
+}

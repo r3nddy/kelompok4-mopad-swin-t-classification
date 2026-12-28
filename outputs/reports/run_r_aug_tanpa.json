@@ -10,12 +10,12 @@
   "aug": "tanpa",
   "jitter": "tanpa",
   "epoch_maks": 20,
-  "epoch_dijalankan": 10,
-  "epoch_terbaik": 5,
-  "f1_macro_val_terbaik": 0.7355,
-  "acc_val_terbaik": 0.9672,
-  "parameter_dilatih": 27522430,
+  "epoch_dijalankan": 12,
+  "epoch_terbaik": 7,
+  "f1_macro_val_terbaik": 0.7677,
+  "acc_val_terbaik": 0.9674,
+  "parameter_dilatih": 27523199,
   "persen_parameter_dilatih": 100.0,
-  "waktu_detik": 318.6,
+  "waktu_detik": 442.4,
   "checkpoint": "outputs\\models\\r_aug_tanpa.pt"
 }
